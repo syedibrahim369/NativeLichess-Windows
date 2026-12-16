@@ -22,6 +22,73 @@ public sealed partial class MainWindow : Window
 
         Services.AccountService.Current.PropertyChanged += (_, _) => UpdateAccountItem();
         UpdateAccountItem();
+
+        var play = Services.PlayService.Current;
+        play.Incoming.CollectionChanged += (_, _) => UpdatePlayBadge();
+        play.GameStarted += OnGameStarted;
+        Activated += (_, e) => Services.Notifier.WindowIsActive = e.WindowActivationState != WindowActivationState.Deactivated;
+        Services.Notifier.Activated += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            Activate();
+            if (Services.PlayService.Current.Incoming.Count > 0 && Services.PlayService.Current.ActiveGameId is null) ShowLobby();
+        });
+    }
+
+    // ------------------------------------------------------------------ navigation from pages
+
+    private Pages.AnalysisRequest? _pendingAnalysis;
+
+    /// <summary>Shows a live game in the Play section.</summary>
+    public void OpenGame(string gameId)
+    {
+        Services.PlayService.Current.ActiveGameId = gameId;
+        if (ReferenceEquals(Nav.SelectedItem, PlayItem)) NavigateTo(typeof(GamePage), gameId);
+        else Nav.SelectedItem = PlayItem;
+    }
+
+    /// <summary>Shows the Play lobby (a game in progress keeps going and can be resumed).</summary>
+    public void ShowLobby()
+    {
+        Services.PlayService.Current.ActiveGameId = null;
+        if (ReferenceEquals(Nav.SelectedItem, PlayItem)) NavigateTo(typeof(PlayPage), null);
+        else Nav.SelectedItem = PlayItem;
+    }
+
+    public void ShowSettings() => Nav.SelectedItem = Nav.SettingsItem;
+
+    /// <summary>Opens a game on the Analysis board.</summary>
+    public void OpenAnalysis(Pages.AnalysisRequest request)
+    {
+        _pendingAnalysis = request;
+        if (ReferenceEquals(Nav.SelectedItem, AnalysisItem)) NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
+        else Nav.SelectedItem = AnalysisItem;
+    }
+
+    private Pages.AnalysisRequest? TakePendingAnalysis()
+    {
+        var request = _pendingAnalysis;
+        _pendingAnalysis = null;
+        return request;
+    }
+
+    /// <summary>A game started (accepted challenge, pairing, or Stockfish): open it unless another game is on screen.</summary>
+    private void OnGameStarted(object? sender, string gameId)
+    {
+        bool watchingAnotherGame = ContentFrame.Content is GamePage && Services.PlayService.Current.ActiveGameId is string current && current != gameId;
+        if (!watchingAnotherGame) OpenGame(gameId);
+    }
+
+    /// <summary>The number of incoming challenges, on the Play item.</summary>
+    private void UpdatePlayBadge()
+    {
+        int count = Services.PlayService.Current.Incoming.Count;
+        PlayItem.InfoBadge = count > 0 ? new InfoBadge { Value = count } : null;
+    }
+
+    private void NavigateTo(Type page, object? parameter)
+    {
+        ContentFrame.Navigate(page, parameter, new EntranceNavigationTransitionInfo());
+        ContentFrame.BackStack.Clear();
     }
 
     /// <summary>The sidebar's bottom item shows who is signed in.</summary>
@@ -69,12 +136,21 @@ public sealed partial class MainWindow : Window
     private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         string tag = args.IsSettingsSelected ? "Settings" : (args.SelectedItem as NavigationViewItem)?.Tag as string ?? "Play";
-        var page = tag switch
+        switch (tag)
         {
-            "Analysis" => typeof(AnalysisPage),
-            "Settings" or "Account" => typeof(SettingsPage),
-            _ => typeof(PlaceholderPage),
-        };
-        ContentFrame.Navigate(page, tag, new EntranceNavigationTransitionInfo());
+            case "Play":
+                if (Services.PlayService.Current.ActiveGameId is string gameId) NavigateTo(typeof(GamePage), gameId);
+                else NavigateTo(typeof(PlayPage), null);
+                break;
+            case "Analysis":
+                NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
+                break;
+            case "Settings" or "Account":
+                NavigateTo(typeof(SettingsPage), null);
+                break;
+            default:
+                NavigateTo(typeof(PlaceholderPage), tag);
+                break;
+        }
     }
 }

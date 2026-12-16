@@ -35,6 +35,28 @@ public sealed class AccountService : INotifyPropertyChanged
 
     public string? Error { get; private set => Set(ref field, value); }
 
+    /// <summary>
+    /// Permissions the app needs that the signed-in token lacks (empty when it has them all, or
+    /// when they could not be checked). Personal tokens made without ticking them end up here.
+    /// </summary>
+    public IReadOnlyList<string> MissingScopes { get; private set => Set(ref field, value, nameof(LacksPlayScopes)); } = [];
+
+    /// <summary>The token can't create games or challenges.</summary>
+    public bool LacksPlayScopes => MissingScopes.Contains("board:play") || MissingScopes.Contains("challenge:write");
+
+    private async Task CheckScopesAsync()
+    {
+        try
+        {
+            var scopes = await Client.TokenScopesAsync();
+            MissingScopes = scopes is null ? [] : LichessOAuth.Scopes.Where(s => !scopes.Contains(s)).ToList();
+        }
+        catch (LichessException)
+        {
+            // Not worth an error: requests that need a missing scope explain it themselves.
+        }
+    }
+
     /// <summary>Loads the saved token, if any, and checks it with Lichess.</summary>
     public async Task RestoreAsync()
     {
@@ -62,6 +84,7 @@ public sealed class AccountService : INotifyPropertyChanged
         {
             Account = await Client.AccountAsync();
             Error = null;
+            await CheckScopesAsync();
         }
         catch (LichessException ex) when (ex.IsUnauthorized)
         {
@@ -193,6 +216,7 @@ public sealed class AccountService : INotifyPropertyChanged
         {
             Error = $"Signed in, but the token could not be saved for next time: {ex.Message}";
         }
+        await CheckScopesAsync();
     }
 
     public async Task SignOutAsync()
@@ -218,6 +242,7 @@ public sealed class AccountService : INotifyPropertyChanged
     {
         Client.Token = null;
         Account = null;
+        MissingScopes = [];
         try { CredentialStore.Delete(); }
         catch (Win32Exception) { }
     }

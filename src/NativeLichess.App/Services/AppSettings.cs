@@ -34,6 +34,9 @@ public sealed class AppSettings : INotifyPropertyChanged
     public bool ConfirmMoves { get; set => Set(ref field, value); }
     public bool Notifications { get; set => Set(ref field, value); } = true;
 
+    // Analysis
+    public bool CloudEval { get; set => Set(ref field, value); } = true;
+
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;

@@ -10,6 +10,28 @@ public sealed partial class Position
 
     // ------------------------------------------------------------------ SAN
 
+    /// <summary>
+    /// A line of UCI moves written as numbered SAN ("12... Nc6 13. Nf3"), stopping at
+    /// <paramref name="limit"/> moves or at the first move that is not legal.
+    /// </summary>
+    public string SanLine(IEnumerable<string> uciMoves, int limit = int.MaxValue)
+    {
+        var text = new StringBuilder();
+        var position = this;
+        int count = 0;
+        foreach (string uci in uciMoves)
+        {
+            if (count == limit || position.ParseUci(uci) is not Move move) break;
+            if (text.Length > 0) text.Append(' ');
+            if (position.SideToMove == Color.White) text.Append(position.FullmoveNumber).Append(". ");
+            else if (count == 0) text.Append(position.FullmoveNumber).Append("... ");
+            text.Append(position.ToSan(move));
+            position = position.Play(move);
+            count++;
+        }
+        return text.ToString();
+    }
+
     /// <summary>Standard algebraic notation for a legal move, including '+' or '#'.</summary>
     public string ToSan(Move move)
     {

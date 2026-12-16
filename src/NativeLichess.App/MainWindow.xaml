@@ -32,7 +32,7 @@
             OpenPaneLength="220"
             SelectionChanged="OnNavSelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Play" Tag="Play" ToolTipService.ToolTip="Play (Ctrl+1)">
+                <NavigationViewItem x:Name="PlayItem" Content="Play" Tag="Play" ToolTipService.ToolTip="Play (Ctrl+1)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Puzzles" Tag="Puzzles" ToolTipService.ToolTip="Puzzles (Ctrl+2)">
@@ -44,7 +44,7 @@
                 <NavigationViewItem Content="Lichess TV" Tag="TV" ToolTipService.ToolTip="Lichess TV (Ctrl+4)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Analysis" Tag="Analysis" ToolTipService.ToolTip="Analysis board (Ctrl+5)">
+                <NavigationViewItem x:Name="AnalysisItem" Content="Analysis" Tag="Analysis" ToolTipService.ToolTip="Analysis board (Ctrl+5)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Players" Tag="Players" ToolTipService.ToolTip="Players (Ctrl+6)">

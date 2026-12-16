@@ -50,6 +50,35 @@ public class LichessClientTests
         using var limited = new LichessClient(new FakeHandler((HttpStatusCode)429, "{}"));
         var rateLimited = await Assert.ThrowsAsync<LichessException>(() => limited.AccountAsync());
         Assert.Contains("rate-limiting", rateLimited.Message);
+
+        using var noScope = new LichessClient(new FakeHandler(HttpStatusCode.Forbidden,
+            """{"error":"Missing scope: challenge:write || bot:play || board:play"}"""));
+        var forbidden = await Assert.ThrowsAsync<LichessException>(() => noScope.AccountAsync());
+        Assert.True(forbidden.IsMissingScope);
+        Assert.Equal(LichessException.MissingScopeHelp, forbidden.ShortMessage);
+
+        using var refused = new LichessClient(new FakeHandler(HttpStatusCode.BadRequest, """{"error":"Not your turn"}"""));
+        var badRequest = await Assert.ThrowsAsync<LichessException>(() => refused.AccountAsync());
+        Assert.False(badRequest.IsMissingScope);
+        Assert.Equal("Not your turn", badRequest.ShortMessage);
+    }
+
+    [Fact]
+    public async Task TokenScopesAreReadFromTokenTest()
+    {
+        var handler = new FakeHandler(HttpStatusCode.OK,
+            """{"lip_abc":{"scopes":"preference:read,puzzle:read","userId":"someone","expires":null}}""");
+        using var client = new LichessClient(handler) { Token = "lip_abc" };
+        var scopes = await client.TokenScopesAsync();
+
+        Assert.Equal(["preference:read", "puzzle:read"], scopes!.Order());
+        Assert.Equal(HttpMethod.Post, handler.Request!.Method);
+        Assert.Equal("/api/token/test", handler.Request.RequestUri!.AbsolutePath);
+        Assert.Equal("lip_abc", handler.RequestBody);
+        Assert.Null(handler.Request.Headers.Authorization);
+
+        using var unknown = new LichessClient(new FakeHandler(HttpStatusCode.OK, """{"lip_x":null}""")) { Token = "lip_x" };
+        Assert.Null(await unknown.TokenScopesAsync());
     }
 
     [Fact]
@@ -100,6 +129,52 @@ public class LichessClientTests
         Assert.Contains("Signed in to NativeLichess", page);
     }
 
+    [Fact]
+    public async Task CloudEvalDecodesAndTreats404AsNone()
+    {
+        var handler = new FakeHandler(HttpStatusCode.OK, """
+            {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","knodes":13683,"depth":22,
+             "pvs":[{"moves":"e2e4 e7e5 g1f3","cp":18},{"moves":"d2d4 d7d5","cp":13}]}
+            """);
+        using var client = new LichessClient(handler);
+        var eval = await client.CloudEvalAsync("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", multiPv: 2);
+        Assert.NotNull(eval);
+        Assert.Equal(22, eval.Depth);
+        Assert.Equal("+0.2", eval.Pvs[0].Label);
+        Assert.Equal(["e2e4", "e7e5", "g1f3"], eval.Pvs[0].UciMoves);
+        Assert.Contains("multiPv=2", handler.Request!.RequestUri!.Query);
+
+        using var empty = new LichessClient(new FakeHandler(HttpStatusCode.NotFound, """{"error":"No cloud evaluation available for that position"}"""));
+        Assert.Null(await empty.CloudEvalAsync("8/8/8/8/8/8/8/K6k w - - 0 1"));
+    }
+
+    [Fact]
+    public void EvalBarAndLabelsMatchLichess()
+    {
+        Assert.Equal(0.5, EvalMath.WhiteShare(0, null));
+        Assert.Equal(1, EvalMath.WhiteShare(null, 3));
+        Assert.Equal(0, EvalMath.WhiteShare(null, -1));
+        Assert.InRange(EvalMath.WhiteShare(300, null), 0.74, 0.76);
+        Assert.Equal(1 - EvalMath.WhiteShare(150, null), EvalMath.WhiteShare(-150, null), 9);
+
+        Assert.Equal("+1.5", EvalMath.Label(150, null));
+        Assert.Equal("-0.3", EvalMath.Label(-34, null));
+        Assert.Equal("0.0", EvalMath.Label(-4, null));
+        Assert.Equal("#-2", EvalMath.Label(null, -2));
+    }
+
+    [Fact]
+    public void UciLinesBecomeNumberedSan()
+    {
+        var start = Position.FromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        Assert.Equal("1. e4 e5 2. Nf3", start.SanLine(["e2e4", "e7e5", "g1f3", "b8c6"], limit: 3));
+
+        var italian = Position.FromFen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3");
+        var black = italian.Play(italian.ParseUci("f1c4")!.Value);
+        Assert.Equal("3... Nf6 4. O-O", black.SanLine(["g8f6", "e1g1"]));
+        Assert.Equal("1. e4", start.SanLine(["e2e4", "e2e4", "g1f3"])); // stops at the first illegal move
+    }
+
     /// <summary>
     /// Talks to the real lichess.org. Runs only when NATIVELICHESS_NETWORK_TESTS=1,
     /// so the normal test run works offline.
@@ -114,5 +189,16 @@ public class LichessClientTests
         var user = await client.UserAsync("lichess");
         Assert.Equal("lichess", user.Id);
         Assert.Equal(3, client.LastHttpVersion?.Major);
+
+        var eval = await client.CloudEvalAsync("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        Assert.NotNull(eval);
+        Assert.NotEmpty(eval.Pvs);
+        Assert.NotNull(Position.FromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").ParseUci(eval.Pvs[0].UciMoves[0]));
+
+        // Read-only lobby lookups (no games or challenges are created).
+        var names = await client.AutocompleteAsync("thibault");
+        Assert.Contains(names, u => string.Equals(u.Id, "thibault", StringComparison.OrdinalIgnoreCase));
+        var bots = await client.OnlineBotsAsync(5);
+        Assert.All(bots, b => Assert.False(string.IsNullOrEmpty(b.Username)));
     }
 }

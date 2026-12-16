@@ -43,3 +43,6 @@ public sealed record TokenResponse(
     [property: JsonPropertyName("access_token")] string AccessToken,
     [property: JsonPropertyName("token_type")] string? TokenType,
     [property: JsonPropertyName("expires_in")] long? ExpiresIn);
+
+/// <summary>One entry of /api/token/test: the token's scopes as a comma-separated list.</summary>
+public sealed record TokenInfo(string? Scopes, string? UserId, long? Expires);

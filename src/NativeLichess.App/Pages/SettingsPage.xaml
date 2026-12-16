@@ -78,6 +78,8 @@
                             <Button Grid.Column="2" Content="Sign out" Click="OnSignOut" VerticalAlignment="Center" />
                         </Grid>
 
+                        <InfoBar x:Name="ScopeWarning" Severity="Warning" IsOpen="False" IsClosable="False"
+                                 Title="This token is missing permissions" />
                         <InfoBar x:Name="AccountError" Severity="Error" IsOpen="False" IsClosable="True" />
                         <TextBlock x:Name="ConnectionText" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.55" />
                     </StackPanel>

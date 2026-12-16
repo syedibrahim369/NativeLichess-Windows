@@ -86,6 +86,12 @@ public sealed partial class SettingsPage : Page
                 Rating("bullet", "Bullet"), Rating("blitz", "Blitz"), Rating("rapid", "Rapid"), Rating("classical", "Classical"));
         }
 
+        var missing = Account.MissingScopes;
+        ScopeWarning.IsOpen = account is not null && missing.Count > 0;
+        ScopeWarning.Message =
+            $"It can't use: {string.Join(", ", missing)}. Playing games, challenges and puzzles need these. " +
+            "Sign out, then sign in with Lichess, or create a new token with the link under \"Use a personal API token instead\" (it ticks them all for you) and paste it.";
+
         AccountError.Message = Account.Error;
         AccountError.IsOpen = Account.Error is not null;
 
