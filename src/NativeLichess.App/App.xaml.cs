@@ -19,5 +19,6 @@ public partial class App : Application
         MainWindow = window;
         _window = window;
         _window.Activate();
+        _ = Services.AccountService.Current.RestoreAsync();
     }
 }

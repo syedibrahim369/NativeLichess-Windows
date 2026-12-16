@@ -19,6 +19,16 @@ public sealed partial class MainWindow : Window
 
         AddSectionShortcuts();
         Nav.SelectedItem = Nav.MenuItems[0];
+
+        Services.AccountService.Current.PropertyChanged += (_, _) => UpdateAccountItem();
+        UpdateAccountItem();
+    }
+
+    /// <summary>The sidebar's bottom item shows who is signed in.</summary>
+    private void UpdateAccountItem()
+    {
+        var account = Services.AccountService.Current.Account;
+        AccountItem.Content = account?.DisplayName ?? "Sign in";
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -62,7 +72,7 @@ public sealed partial class MainWindow : Window
         var page = tag switch
         {
             "Analysis" => typeof(AnalysisPage),
-            "Settings" => typeof(SettingsPage),
+            "Settings" or "Account" => typeof(SettingsPage),
             _ => typeof(PlaceholderPage),
         };
         ContentFrame.Navigate(page, tag, new EntranceNavigationTransitionInfo());

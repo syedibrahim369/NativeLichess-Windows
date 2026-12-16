@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\NativeLichess.Chess\NativeLichess.Chess.csproj" />
+    <ProjectReference Include="..\..\src\NativeLichess.Lichess\NativeLichess.Lichess.csproj" />
   </ItemGroup>
 
 </Project>

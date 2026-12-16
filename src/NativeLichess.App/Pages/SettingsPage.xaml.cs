@@ -3,7 +3,10 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using NativeLichess.Board;
+using System.ComponentModel;
 using NativeLichess.Chess;
+using NativeLichess.Lichess;
+using NativeLichess.Lichess.OAuth;
 using NativeLichess.Services;
 
 namespace NativeLichess.Pages;
@@ -38,6 +41,13 @@ public sealed partial class SettingsPage : Page
         Bind(ConfirmMovesSwitch, () => _settings.ConfirmMoves, v => _settings.ConfirmMoves = v);
         Bind(NotificationsSwitch, () => _settings.Notifications, v => _settings.Notifications = v);
 
+        Loaded += (_, _) =>
+        {
+            Account.PropertyChanged += OnAccountChanged;
+            UpdateAccount();
+        };
+        Unloaded += (_, _) => Account.PropertyChanged -= OnAccountChanged;
+
         Preview.SetPosition(_previewGame.Current, animate: false);
         Preview.Movable = _previewGame.Current.SideToMove;
         Preview.MovePlayed += (_, move) =>
@@ -48,6 +58,58 @@ public sealed partial class SettingsPage : Page
             if (_previewGame.Status != GameStatus.Ongoing) _previewGame = new Game();
         };
     }
+
+    // ------------------------------------------------------------------ account
+
+    private AccountService Account => AccountService.Current;
+
+    private void OnAccountChanged(object? sender, PropertyChangedEventArgs e) => UpdateAccount();
+
+    private void UpdateAccount()
+    {
+        var account = Account.Account;
+        SignedOutPanel.Visibility = account is null ? Visibility.Visible : Visibility.Collapsed;
+        SignedInPanel.Visibility = account is null ? Visibility.Collapsed : Visibility.Visible;
+
+        SignInButton.IsEnabled = !Account.IsWorking;
+        BusyRing.IsActive = Account.IsWorking;
+        CancelSignInButton.Visibility = Account.IsWaitingForBrowser ? Visibility.Visible : Visibility.Collapsed;
+        BrowserHint.Visibility = Account.IsWaitingForBrowser ? Visibility.Visible : Visibility.Collapsed;
+
+        if (account is not null)
+        {
+            AvatarText.Text = account.Username[..1].ToUpperInvariant();
+            AccountName.Text = account.DisplayName + (account.Patron == true ? "  ★" : "");
+            string Rating(string key, string name) =>
+                account.PerfFor(key) is { Rating: int r } p ? $"{name} {r}{(p.Prov == true ? "?" : "")}" : $"{name} –";
+            AccountRatings.Text = string.Join("  ·  ",
+                Rating("bullet", "Bullet"), Rating("blitz", "Blitz"), Rating("rapid", "Rapid"), Rating("classical", "Classical"));
+        }
+
+        AccountError.Message = Account.Error;
+        AccountError.IsOpen = Account.Error is not null;
+
+        var version = Account.Client.LastHttpVersion;
+        ConnectionText.Text = version is null
+            ? (LichessClient.IsHttp3Supported ? "HTTP/3 (QUIC) is available on this PC." : "HTTP/3 (QUIC) is not available on this PC; using HTTP/2.")
+            : $"Connected to lichess.org over HTTP/{(version.Major >= 2 ? version.Major.ToString() : version.ToString())}.";
+    }
+
+    private async void OnSignIn(object sender, RoutedEventArgs e) => await Account.SignInWithBrowserAsync();
+
+    private void OnCancelSignIn(object sender, RoutedEventArgs e) => Account.CancelSignIn();
+
+    private async void OnUseToken(object sender, RoutedEventArgs e)
+    {
+        string token = TokenBox.Password;
+        TokenBox.Password = "";
+        await Account.UseTokenAsync(token);
+    }
+
+    private async void OnSignOut(object sender, RoutedEventArgs e) => await Account.SignOutAsync();
+
+    private async void OnCreateToken(Microsoft.UI.Xaml.Documents.Hyperlink sender, Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs args) =>
+        await Windows.System.Launcher.LaunchUriAsync(LichessOAuth.PersonalTokenUrl());
 
     private static void Bind(ToggleSwitch toggle, Func<bool> get, Action<bool> set)
     {
