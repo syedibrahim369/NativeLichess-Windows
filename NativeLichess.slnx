@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NativeLichess.App/NativeLichess.App.csproj" />
+    <Project Path="src/NativeLichess.Chess/NativeLichess.Chess.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NativeLichess.Chess.Tests/NativeLichess.Chess.Tests.csproj" />
+  </Folder>
+</Solution>
