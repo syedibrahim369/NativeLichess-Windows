@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="NativeLichess.Pages.AnalysisPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:board="using:NativeLichess.Board">
+
+    <Grid Padding="24,16,24,24" ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
+            <board:ChessBoard x:Name="Board" VerticalAlignment="Top" HorizontalAlignment="Center" />
+        </Grid>
+
+        <Grid Grid.Column="1" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Spacing="2">
+                <TextBlock Text="Analysis board" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <TextBlock x:Name="StatusText" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.7" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
+                <Button ToolTipService.ToolTip="New board" Click="OnNewBoard">
+                    <FontIcon Glyph="&#xE710;" FontSize="16" />
+                </Button>
+                <Button ToolTipService.ToolTip="Flip board (F)" Click="OnFlip">
+                    <FontIcon Glyph="&#xE8AB;" FontSize="16" />
+                </Button>
+                <Button ToolTipService.ToolTip="Copy FEN" Click="OnCopyFen">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                        <TextBlock Text="FEN" />
+                    </StackPanel>
+                </Button>
+                <Button ToolTipService.ToolTip="Copy PGN" Click="OnCopyPgn">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                        <TextBlock Text="PGN" />
+                    </StackPanel>
+                </Button>
+                <Button ToolTipService.ToolTip="Open on lichess.org" Click="OnOpenOnLichess">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="16" />
+                </Button>
+            </StackPanel>
+
+            <Border Grid.Row="2" CornerRadius="8" Padding="4"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <ScrollViewer x:Name="MoveScroller">
+                    <StackPanel x:Name="MoveList" Spacing="1" Padding="4" />
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Row="3" ColumnSpacing="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button HorizontalAlignment="Stretch" ToolTipService.ToolTip="First move (Home)" Click="OnFirst">
+                    <FontIcon Glyph="&#xE892;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Previous move (Left)" Click="OnPrevious">
+                    <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="2" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Next move (Right)" Click="OnNext">
+                    <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="3" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Last move (End)" Click="OnLast">
+                    <FontIcon Glyph="&#xE893;" FontSize="14" />
+                </Button>
+            </Grid>
+
+            <StackPanel Grid.Row="4" Spacing="6">
+                <TextBox x:Name="ImportBox" PlaceholderText="Paste a FEN or PGN" AcceptsReturn="True"
+                         TextWrapping="Wrap" MaxHeight="120" FontFamily="Consolas" FontSize="12" />
+                <Button Content="Import" Click="OnImport" HorizontalAlignment="Right" />
+            </StackPanel>
+
+            <InfoBar x:Name="Message" Grid.Row="5" IsOpen="False" />
+        </Grid>
+    </Grid>
+</Page>
