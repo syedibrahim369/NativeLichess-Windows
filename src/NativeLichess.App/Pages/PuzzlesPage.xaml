@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="NativeLichess.Pages.PuzzlesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:board="using:NativeLichess.Board"
+    NavigationCacheMode="Required">
+
+    <Page.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+    </Page.Resources>
+
+    <Grid Padding="24,12,24,20" ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="320" />
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
+            <board:ChessBoard x:Name="Board" HorizontalAlignment="Center" VerticalAlignment="Top" />
+        </Grid>
+
+        <Grid Grid.Column="1" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Title and tools -->
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Puzzles" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Click="OnDaily" ToolTipService.ToolTip="Load the puzzle of the day">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE787;" FontSize="14" />
+                        <TextBlock Text="Daily" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="StatsButton" Grid.Column="2" Click="OnStats" ToolTipService.ToolTip="Your puzzle results by theme"
+                        AutomationProperties.Name="Puzzle stats">
+                    <FontIcon Glyph="&#xE9D2;" FontSize="14" />
+                </Button>
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch" SelectionChanged="OnThemeChanged"
+                          ToolTipService.ToolTip="Puzzle theme" AutomationProperties.Name="Theme" />
+                <ComboBox x:Name="DifficultyBox" Grid.Column="1" MinWidth="110" SelectionChanged="OnDifficultyChanged"
+                          ToolTipService.ToolTip="Difficulty" AutomationProperties.Name="Difficulty" />
+            </Grid>
+
+            <!-- Feedback -->
+            <Border x:Name="FeedbackCard" Grid.Row="2" CornerRadius="10" Padding="14">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon x:Name="FeedbackIcon" FontSize="28" VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock x:Name="FeedbackTitle" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock x:Name="FeedbackText" Opacity="0.75" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- About the puzzle -->
+            <Border x:Name="InfoCard" Grid.Row="3" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel Spacing="6">
+                    <Grid>
+                        <TextBlock x:Name="PuzzleTitle" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <HyperlinkButton HorizontalAlignment="Right" Padding="4" Click="OnOpenOnLichess"
+                                         ToolTipService.ToolTip="Open on lichess.org" AutomationProperties.Name="Open on lichess.org">
+                            <FontIcon Glyph="&#xE8A7;" FontSize="13" />
+                        </HyperlinkButton>
+                    </Grid>
+                    <TextBlock x:Name="RatingText" Opacity="0.75" />
+                    <TextBlock x:Name="PlaysText" Opacity="0.75" />
+                    <TextBlock x:Name="PlayersText" Opacity="0.75" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ThemesText" TextWrapping="Wrap" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <StackPanel x:Name="StreakPanel" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                        <FontIcon Glyph="&#xE945;" FontSize="14" Foreground="Orange" />
+                        <TextBlock x:Name="StreakText" Foreground="Orange" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock x:Name="SignedOutText" Visibility="Collapsed" Opacity="0.6" TextWrapping="Wrap"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Text="Sign in to get puzzles matched to your rating and have your results count." />
+                </StackPanel>
+            </Border>
+
+            <!-- Step through the moves once it's over -->
+            <Grid x:Name="NavRow" Grid.Row="5" ColumnSpacing="4" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button HorizontalAlignment="Stretch" ToolTipService.ToolTip="Puzzle start (Home)" Click="OnFirst" AutomationProperties.Name="Puzzle start">
+                    <FontIcon Glyph="&#xE892;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Previous move (Left)" Click="OnPrevious" AutomationProperties.Name="Previous move">
+                    <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="2" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Next move (Right)" Click="OnNext" AutomationProperties.Name="Next move">
+                    <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="3" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Last move (End)" Click="OnLast" AutomationProperties.Name="Last move">
+                    <FontIcon Glyph="&#xE893;" FontSize="14" />
+                </Button>
+            </Grid>
+
+            <StackPanel x:Name="Actions" Grid.Row="6" Spacing="8" />
+        </Grid>
+    </Grid>
+</Page>

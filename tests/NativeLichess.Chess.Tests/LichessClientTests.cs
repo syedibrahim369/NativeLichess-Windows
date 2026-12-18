@@ -200,5 +200,26 @@ public class LichessClientTests
         Assert.Contains(names, u => string.Equals(u.Id, "thibault", StringComparison.OrdinalIgnoreCase));
         var bots = await client.OnlineBotsAsync(5);
         Assert.All(bots, b => Assert.False(string.IsNullOrEmpty(b.Username)));
+
+        // TV: the first line of the feed is the featured game.
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var tv = new NativeLichess.Lichess.Tv.TvFeedState();
+        await foreach (string line in client.TvFeedAsync("best", cts.Token))
+        {
+            if (tv.HandleLine(line)) break;
+        }
+        Assert.False(string.IsNullOrEmpty(tv.GameId));
+        Assert.NotNull(tv.White);
+        Assert.NotNull(tv.Black);
+
+        // Puzzle of the day: the game parses and the first solution move is legal.
+        var daily = NativeLichess.Lichess.Puzzles.PuzzleSession.Create(await client.DailyPuzzleAsync());
+        Assert.True(daily.IsPlayersTurn);
+        Assert.NotNull(daily.Line.Current.ParseUci(daily.Solution[0]));
+
+        // A batch of fork puzzles: several different ones, all playable.
+        var batch = await client.PuzzleBatchAsync("fork", 5);
+        Assert.True(batch.Select(p => p.Puzzle.Id).Distinct().Count() >= 2);
+        Assert.All(batch, p => Assert.True(NativeLichess.Lichess.Puzzles.PuzzleSession.Create(p).IsPlayersTurn));
     }
 }

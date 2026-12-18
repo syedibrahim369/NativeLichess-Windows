@@ -145,6 +145,12 @@ public sealed partial class MainWindow : Window
             case "Analysis":
                 NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
                 break;
+            case "TV":
+                NavigateTo(typeof(TvPage), null);
+                break;
+            case "Puzzles":
+                NavigateTo(typeof(PuzzlesPage), null);
+                break;
             case "Settings" or "Account":
                 NavigateTo(typeof(SettingsPage), null);
                 break;

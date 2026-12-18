@@ -32,6 +32,18 @@ public sealed partial class SettingsPage : Page
             if (theme.Id == _settings.BoardTheme) ThemeBox.SelectedIndex = ThemeBox.Items.Count - 1;
         }
 
+        foreach (var set in PieceSet.All)
+        {
+            var sample = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var pieces = new StackPanel { Orientation = Orientation.Horizontal };
+            pieces.Children.Add(ChessBoard.CreatePieceVisual(new Piece(PieceType.Knight, Color.White), 24, set));
+            pieces.Children.Add(ChessBoard.CreatePieceVisual(new Piece(PieceType.Queen, Color.Black), 24, set));
+            sample.Children.Add(pieces);
+            sample.Children.Add(new TextBlock { Text = set.Name, VerticalAlignment = VerticalAlignment.Center });
+            PieceSetBox.Items.Add(new ComboBoxItem { Content = sample, Tag = set.Id });
+            if (set.Id == PieceSet.Find(_settings.PieceSet).Id) PieceSetBox.SelectedIndex = PieceSetBox.Items.Count - 1;
+        }
+
         Bind(CoordinatesSwitch, () => _settings.ShowCoordinates, v => _settings.ShowCoordinates = v);
         Bind(SoundsSwitch, () => _settings.Sounds, v => _settings.Sounds = v);
         Bind(LegalMovesSwitch, () => _settings.ShowLegalMoves, v => _settings.ShowLegalMoves = v);
@@ -126,5 +138,10 @@ public sealed partial class SettingsPage : Page
     private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ThemeBox.SelectedItem is ComboBoxItem { Tag: string id }) _settings.BoardTheme = id;
+    }
+
+    private void OnPieceSetChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PieceSetBox.SelectedItem is ComboBoxItem { Tag: string id }) _settings.PieceSet = id;
     }
 }

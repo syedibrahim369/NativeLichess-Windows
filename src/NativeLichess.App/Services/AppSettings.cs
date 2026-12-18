@@ -23,6 +23,7 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     // Board
     public string BoardTheme { get; set => Set(ref field, value); } = "brown";
+    public string PieceSet { get; set => Set(ref field, value); } = "cburnett";
     public bool ShowCoordinates { get; set => Set(ref field, value); } = true;
     public bool Sounds { get; set => Set(ref field, value); } = true;
 
@@ -36,6 +37,10 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     // Analysis
     public bool CloudEval { get; set => Set(ref field, value); } = true;
+
+    // Puzzles
+    public string PuzzleTheme { get; set => Set(ref field, value); } = "mix";
+    public string PuzzleDifficulty { get; set => Set(ref field, value); } = "normal";
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {

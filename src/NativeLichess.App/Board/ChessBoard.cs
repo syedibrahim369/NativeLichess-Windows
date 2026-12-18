@@ -393,20 +393,32 @@ public sealed partial class ChessBoard : UserControl
         public Storyboard? Animation { get; set; }
     }
 
-    /// <summary>
-    /// Draws a piece from the Unicode chess symbols: the solid glyph in the piece color with the
-    /// outline glyph on top, plus a soft shadow (the same approach as the macOS app).
-    /// </summary>
-    internal static Grid CreatePieceVisual(Piece piece, double size)
+    /// <summary>Draws a piece in the piece set chosen in Settings.</summary>
+    internal static Grid CreatePieceVisual(Piece piece, double size, PieceSet? set = null)
     {
         var grid = new Grid { Width = size, Height = size, IsHitTestVisible = false };
-        FillPieceVisual(grid, piece, size);
+        FillPieceVisual(grid, piece, size, set);
         return grid;
     }
 
-    private static void FillPieceVisual(Grid grid, Piece piece, double size)
+    private static void FillPieceVisual(Grid grid, Piece piece, double size, PieceSet? set = null)
     {
         grid.Children.Clear();
+        set ??= PieceSet.Find(AppSettings.Current.PieceSet);
+        if (set.Image(piece) is ImageSource image)
+        {
+            grid.Children.Add(new Image { Source = image, Stretch = Stretch.Uniform, Width = size, Height = size });
+            return;
+        }
+        FillSymbolVisual(grid, piece, size);
+    }
+
+    /// <summary>
+    /// The "Symbols" set: the solid Unicode glyph in the piece color with the outline glyph on top,
+    /// plus a soft shadow.
+    /// </summary>
+    private static void FillSymbolVisual(Grid grid, Piece piece, double size)
+    {
         string solid = ((char)(0x265A + KingOffset(piece.Type))).ToString() + "︎";
         string outline = ((char)(0x2654 + KingOffset(piece.Type))).ToString() + "︎";
         bool white = piece.Color == ChessColor.White;
@@ -936,6 +948,9 @@ public sealed partial class ChessBoard : UserControl
                 break;
             case nameof(AppSettings.ShowCoordinates):
                 LayoutCoordinates();
+                break;
+            case nameof(AppSettings.PieceSet):
+                foreach (var sprite in _sprites) FillPieceVisual(sprite.Visual, sprite.Piece, S);
                 break;
             case nameof(AppSettings.ShowLegalMoves):
                 RenderHighlights();

@@ -92,6 +92,10 @@
                             <TextBlock Text="Theme" VerticalAlignment="Center" />
                             <ComboBox x:Name="ThemeBox" HorizontalAlignment="Right" MinWidth="170" SelectionChanged="OnThemeChanged" />
                         </Grid>
+                        <Grid Padding="0,8">
+                            <TextBlock Text="Pieces" VerticalAlignment="Center" />
+                            <ComboBox x:Name="PieceSetBox" HorizontalAlignment="Right" MinWidth="170" SelectionChanged="OnPieceSetChanged" />
+                        </Grid>
                         <ToggleSwitch x:Name="CoordinatesSwitch" Header="Coordinates" />
                         <ToggleSwitch x:Name="SoundsSwitch" Header="Sounds" />
                     </StackPanel>
