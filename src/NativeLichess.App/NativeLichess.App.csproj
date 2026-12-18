@@ -33,6 +33,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Stockfish for Game Review: engine/stockfish.exe (from scripts/get-stockfish.ps1) goes to the app's Engine folder. -->
+    <Content Include="..\..\engine\stockfish.exe" Link="Engine\stockfish.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\engine\stockfish.exe')" />
+    <Content Include="..\..\engine\AUTHORS.txt" Link="Engine\AUTHORS.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\engine\Copying.txt" Link="Engine\Copying.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
   </ItemGroup>

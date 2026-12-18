@@ -7,7 +7,7 @@ public static partial class Pgn
 {
     private static readonly string[] SevenTagRoster = ["Event", "Site", "Date", "Round", "White", "Black", "Result"];
 
-    [GeneratedRegex(@"^\[\s*([A-Za-z0-9_]+)\s+""((?:[^""\\]|\\.)*)""\s*\]$")]
+    [GeneratedRegex(@"^\[\s*([A-Za-z0-9_]+)\s+""((?:[^""\\]|\\.)*)""\s*\]")]
     private static partial Regex HeaderPattern();
 
     [GeneratedRegex(@"^\d+\.+")]
@@ -28,17 +28,17 @@ public static partial class Pgn
         {
             string line = rawLine.Trim();
             if (line.StartsWith('%')) continue;
-            if (!inMovetext && line.StartsWith('['))
+            // Tags, possibly several on one line (as when a PGN is pasted onto a single line).
+            string rest = rawLine;
+            while (!inMovetext && line.StartsWith('[') && HeaderPattern().Match(line) is { Success: true } m)
             {
-                var m = HeaderPattern().Match(line);
-                if (m.Success)
-                {
-                    headers.Add(new(m.Groups[1].Value, m.Groups[2].Value.Replace("\\\"", "\"").Replace("\\\\", "\\")));
-                    continue;
-                }
+                headers.Add(new(m.Groups[1].Value, m.Groups[2].Value.Replace("\\\"", "\"").Replace("\\\\", "\\")));
+                line = line[m.Length..].Trim();
+                rest = line;
             }
-            if (line.Length > 0) inMovetext = true;
-            movetext.Append(rawLine).Append('\n');
+            if (line.Length == 0) continue;
+            inMovetext = true;
+            movetext.Append(rest).Append('\n');
         }
 
         string? variant = headers.Find(h => h.Key.Equals("Variant", StringComparison.OrdinalIgnoreCase)).Value;

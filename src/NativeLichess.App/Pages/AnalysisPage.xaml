@@ -24,6 +24,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -81,9 +82,95 @@
                 </StackPanel>
             </Border>
 
-            <controls:MoveListView x:Name="Moves" Grid.Row="3" />
+            <!-- Game review: what the move that led here was -->
+            <Border x:Name="Verdict" Grid.Row="3" CornerRadius="8" Padding="10,8" Visibility="Collapsed"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="30" Height="30" VerticalAlignment="Top">
+                        <Ellipse x:Name="VerdictDot" />
+                        <TextBlock x:Name="VerdictSymbol" Foreground="White" FontWeight="Black" FontSize="14"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="VerdictTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Name="VerdictText" TextWrapping="Wrap" Opacity="0.8" />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-            <Grid Grid.Row="4" ColumnSpacing="4">
+            <Grid Grid.Row="4" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <controls:SegmentedControl x:Name="Tabs" />
+                <controls:MoveListView x:Name="Moves" Grid.Row="1" />
+                <Border x:Name="ReviewPanel" Grid.Row="1" CornerRadius="8" Visibility="Collapsed"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <ScrollViewer>
+                        <StackPanel Spacing="10" Padding="12">
+                            <!-- Not started -->
+                            <StackPanel x:Name="ReviewIntro" Spacing="10">
+                                <TextBlock Text="Game Review" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock TextWrapping="Wrap" Opacity="0.75"
+                                           Text="Stockfish checks every move of this game on your PC and labels it, from brilliant to blunder, with the better move when there was one." />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="Depth" VerticalAlignment="Center" Opacity="0.75" />
+                                    <controls:SegmentedControl x:Name="DepthPicker" />
+                                </StackPanel>
+                                <Button x:Name="StartReviewButton" Style="{StaticResource AccentButtonStyle}" Click="OnStartReview" Content="Start review" />
+                                <TextBlock x:Name="ReviewNote" TextWrapping="Wrap" Opacity="0.65" Style="{StaticResource CaptionTextBlockStyle}" />
+                            </StackPanel>
+
+                            <!-- Running -->
+                            <StackPanel x:Name="ReviewProgressPanel" Spacing="6" Visibility="Collapsed">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="ReviewProgressText" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="Cancel" Click="OnCancelReview" />
+                                </Grid>
+                                <ProgressBar x:Name="ReviewProgress" Maximum="1" />
+                            </StackPanel>
+
+                            <!-- Results -->
+                            <StackPanel x:Name="ReviewResults" Spacing="10" Visibility="Collapsed">
+                                <TextBlock x:Name="StaleText" TextWrapping="Wrap" Foreground="#E3B521" Visibility="Collapsed"
+                                           Text="The moves changed since the review, so it only covers the moves before the change." />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock x:Name="WhiteName" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="WhiteAccuracy" FontSize="26" FontWeight="Bold" />
+                                        <TextBlock Text="accuracy" Opacity="0.55" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock x:Name="BlackName" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="BlackAccuracy" FontSize="26" FontWeight="Bold" />
+                                        <TextBlock Text="accuracy" Opacity="0.55" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                </Grid>
+                                <controls:EvalGraph x:Name="Graph" Height="72" ToolTipService.ToolTip="Click to jump to a move" />
+                                <StackPanel x:Name="LabelTable" Spacing="1" />
+                                <HyperlinkButton x:Name="ReviewAgainButton" Content="Review again" Click="OnStartReview" Padding="0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="5" ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -104,13 +191,13 @@
                 </Button>
             </Grid>
 
-            <StackPanel Grid.Row="5" Spacing="6">
+            <StackPanel x:Name="ImportPanel" Grid.Row="6" Spacing="6">
                 <TextBox x:Name="ImportBox" PlaceholderText="Paste a FEN or PGN" AcceptsReturn="True"
                          TextWrapping="Wrap" MaxHeight="120" FontFamily="Consolas" FontSize="12" />
                 <Button Content="Import" Click="OnImport" HorizontalAlignment="Right" />
             </StackPanel>
 
-            <InfoBar x:Name="Message" Grid.Row="6" IsOpen="False" />
+            <InfoBar x:Name="Message" Grid.Row="7" IsOpen="False" />
         </Grid>
     </Grid>
 </Page>

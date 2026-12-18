@@ -27,6 +27,15 @@ public class PgnTests
     }
 
     [Fact]
+    public void ParsesAPgnPastedOnOneLine()
+    {
+        var game = Pgn.Parse("[White \"Paul Morphy\"] [Black \"Duke Karl\"] 1.e4 e5 2.Nf3 d6 1-0");
+        Assert.Equal(4, game.PlyCount);
+        Assert.Equal("Paul Morphy", game.Headers["White"]);
+        Assert.Equal("Duke Karl", game.Headers["Black"]);
+    }
+
+    [Fact]
     public void RoundTrips()
     {
         var game = Pgn.Parse(Sample);

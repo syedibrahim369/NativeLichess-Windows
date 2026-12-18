@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using NativeLichess.Chess;
 using NativeLichess.Lichess;
+using NativeLichess.Lichess.Engine;
 using NativeLichess.Lichess.Models;
 using NativeLichess.Services;
 using Windows.ApplicationModel.DataTransfer;
@@ -41,6 +42,14 @@ public sealed partial class AnalysisPage : Page
             PlayService.Current.PropertyChanged -= OnPlayChanged;
         };
         EvalToggle.IsOn = AppSettings.Current.CloudEval;
+        Tabs.Items = ["Moves", "Review"];
+        Tabs.SelectedIndex = 0;
+        Tabs.SelectionChanged += (_, _) => ShowTab();
+        DepthPicker.Items = ["Fast", "Normal", "Deep"];
+        DepthPicker.SelectedIndex = Math.Clamp(AppSettings.Current.ReviewDepth, 0, 2);
+        DepthPicker.SelectionChanged += (_, i) => { AppSettings.Current.ReviewDepth = i; UpdateReviewPanel(); };
+        Moves.Annotation = MoveAnnotation;
+        Graph.PlySelected += (_, ply) => GoTo(ply);
         UpdateEvalVisibility();
         Refresh(animate: false);
     }
@@ -50,12 +59,20 @@ public sealed partial class AnalysisPage : Page
     {
         base.OnNavigatedTo(e);
         if (e.Parameter is not AnalysisRequest request) return;
+        CancelReview();
+        _review = null;
         _game = request.Game;
         _ply = request.AtEnd ? _game.PlyCount : 0;
         Board.Orientation = request.Orientation;
         TitleText.Text = request.Title ?? "Analysis board";
         Message.IsOpen = false;
         Refresh(animate: false);
+        if (request.Review)
+        {
+            Tabs.SelectedIndex = 1;
+            ShowTab();
+            _ = StartReviewAsync();
+        }
     }
 
     /// <summary>Engine help (cloud eval and arrows) is off while a game against a person is running.</summary>
@@ -64,14 +81,19 @@ public sealed partial class AnalysisPage : Page
     private void OnPlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(PlayService.EngineLocked)) return;
+        if (EngineLocked) CancelReview();
         UpdateEvalVisibility();
         UpdateEval();
+        UpdateReview();
     }
 
     private void UpdateEvalVisibility()
     {
         EvalToggle.IsEnabled = !EngineLocked;
-        EvalBar.Visibility = AppSettings.Current.CloudEval && !EngineLocked ? Visibility.Visible : Visibility.Collapsed;
+        bool show = !EngineLocked && (AppSettings.Current.CloudEval || ReviewEvalHere is not null);
+        var visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (EvalBar.Visibility == visibility) return;
+        EvalBar.Visibility = visibility;
         LayoutBoard();
     }
 
@@ -127,8 +149,8 @@ public sealed partial class AnalysisPage : Page
         Board.SetPosition(position, LastMove, animate);
         Board.Movable = position.SideToMove;
         StatusText.Text = StatusFor(position);
-        Moves.Show(_game, _ply);
         UpdateEval();
+        UpdateReview(); // also shows the moves
     }
 
     // ------------------------------------------------------------------ cloud evaluation
@@ -149,7 +171,7 @@ public sealed partial class AnalysisPage : Page
 
         if (EngineLocked)
         {
-            Board.EngineArrows = [];
+            _cloudArrows = []; ApplyArrows();
             ShowEvalSummary("–", "Off while you're playing a game against a person.");
             PvList.Children.Clear();
             return;
@@ -157,7 +179,7 @@ public sealed partial class AnalysisPage : Page
 
         if (!AppSettings.Current.CloudEval)
         {
-            Board.EngineArrows = [];
+            _cloudArrows = []; ApplyArrows();
             ShowEvalSummary("–", "Off");
             PvList.Children.Clear();
             return;
@@ -165,7 +187,7 @@ public sealed partial class AnalysisPage : Page
 
         if (position.IsCheckmate || position.IsStalemate || position.IsInsufficientMaterial)
         {
-            Board.EngineArrows = [];
+            _cloudArrows = []; ApplyArrows();
             PvList.Children.Clear();
             bool mate = position.IsCheckmate;
             bool whiteWon = mate && position.SideToMove == ChessColor.Black;
@@ -182,7 +204,7 @@ public sealed partial class AnalysisPage : Page
         }
 
         // Keep the bar where it is while loading, so stepping through moves doesn't make it jump.
-        Board.EngineArrows = [];
+        _cloudArrows = []; ApplyArrows();
         PvList.Children.Clear();
         ShowEvalSummary("…", "Looking up cloud analysis…");
         var cts = new CancellationTokenSource();
@@ -207,7 +229,7 @@ public sealed partial class AnalysisPage : Page
         {
             if (ct.IsCancellationRequested) return;
             ShowEvalSummary("–", ex.StatusCode == 429 ? "Lichess is busy. Try again in a minute." : ex.Message);
-            EvalBar.Set(0.5, WhiteAtBottom);
+            SetBar(0.5);
         }
     }
 
@@ -223,14 +245,14 @@ public sealed partial class AnalysisPage : Page
         PvList.Children.Clear();
         if (eval is null || eval.Pvs.Count == 0)
         {
-            Board.EngineArrows = [];
-            EvalBar.Set(0.5, WhiteAtBottom);
+            _cloudArrows = []; ApplyArrows();
+            SetBar(0.5);
             ShowEvalSummary("–", "No cloud analysis for this position.");
             return;
         }
 
         var best = eval.Pvs[0];
-        EvalBar.Set(best.WhiteShare, WhiteAtBottom);
+        SetBar(best.WhiteShare);
         string nodes = eval.Knodes is long k ? $" · {FormatNodes(k)} nodes" : "";
         ShowEvalSummary(best.Label, eval.Depth is int d ? $"Depth {d}{nodes}" : "Lichess cloud");
 
@@ -242,7 +264,7 @@ public sealed partial class AnalysisPage : Page
             if (arrows.Count < 2) arrows.Add((move.From, move.To));
             PvList.Children.Add(PvRow(pv, position, move));
         }
-        Board.EngineArrows = arrows;
+        _cloudArrows = arrows; ApplyArrows();
     }
 
     private Button PvRow(CloudPv pv, Position position, Move first)
@@ -292,6 +314,238 @@ public sealed partial class AnalysisPage : Page
         UpdateEval();
     }
 
+    // ------------------------------------------------------------------ game review
+
+    private static readonly int[] ReviewMoveTimes = [150, 400, 1000];
+    private GameReview? _review;
+    private CancellationTokenSource? _reviewRun;
+    private IReadOnlyList<(int From, int To)> _cloudArrows = [];
+
+    private static bool EngineInstalled => File.Exists(UciEngine.DefaultPath);
+
+    /// <summary>How many plies of the review still match the moves on the board.</summary>
+    private int ReviewedPlies => _review?.MatchingPlies(_game) ?? 0;
+
+    /// <summary>The review's evaluation of the position on the board, if it has one.</summary>
+    private PositionEval? ReviewEvalHere =>
+        _review is GameReview r && !EngineLocked && _ply <= ReviewedPlies ? r.Eval(_ply) : null;
+
+    /// <summary>The label of the move that led to the position on the board.</summary>
+    private MoveLabel? LabelHere => _review is GameReview r && !EngineLocked && _ply > 0 && _ply <= ReviewedPlies ? r.Label(_ply - 1) : null;
+
+    private (string Symbol, Windows.UI.Color Color)? MoveAnnotation(int move)
+    {
+        if (_review is not GameReview r || EngineLocked || move >= ReviewedPlies || r.Label(move) is not MoveLabel label || !label.IsNotable()) return null;
+        return (label.Symbol(), Hex(label));
+    }
+
+    private static Windows.UI.Color Hex(MoveLabel label) => NativeLichess.Board.BoardTheme.Hex((uint)label.Color());
+
+    private void SetBar(double cloudShare) =>
+        EvalBar.Set(ReviewEvalHere is PositionEval e ? e.Score.WhiteWin / 100 : cloudShare, WhiteAtBottom);
+
+    /// <summary>Cloud arrows, unless the review is showing the better move.</summary>
+    private void ApplyArrows() => Board.EngineArrows = Board.BestMoveArrow is null ? _cloudArrows : [];
+
+    private void ShowTab()
+    {
+        bool review = Tabs.SelectedIndex == 1;
+        Moves.Visibility = review ? Visibility.Collapsed : Visibility.Visible;
+        ReviewPanel.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+        ImportPanel.Visibility = review ? Visibility.Collapsed : Visibility.Visible;
+        UpdateReviewPanel();
+    }
+
+    private void OnStartReview(object sender, RoutedEventArgs e) => _ = StartReviewAsync();
+
+    private void OnCancelReview(object sender, RoutedEventArgs e)
+    {
+        CancelReview();
+        UpdateReview();
+    }
+
+    private void CancelReview()
+    {
+        _reviewRun?.Cancel();
+        _reviewRun = null;
+    }
+
+    private async Task StartReviewAsync()
+    {
+        if (EngineLocked || _game.PlyCount == 0 || !EngineInstalled)
+        {
+            UpdateReviewPanel();
+            return;
+        }
+        CancelReview();
+        var review = new GameReview(_game);
+        var run = new CancellationTokenSource();
+        _review = review;
+        _reviewRun = run;
+        int movetime = ReviewMoveTimes[Math.Clamp(AppSettings.Current.ReviewDepth, 0, 2)];
+        UpdateReview();
+        try
+        {
+            int threads = Math.Clamp(Environment.ProcessorCount / 2, 1, 8);
+            await using var engine = await UciEngine.StartAsync(UciEngine.DefaultPath, threads, hashMb: 128, run.Token);
+            await engine.NewGameAsync(run.Token);
+            for (int ply = 0; ply <= review.Plies; ply++)
+            {
+                var position = review.Position(ply);
+                var eval = PositionEval.ForFinished(position)
+                    ?? PositionEval.FromResult(await engine.AnalyseAsync(position, movetime, multiPv: 2, run.Token));
+                if (run.IsCancellationRequested) return;
+                review.SetEval(ply, eval);
+                UpdateReview();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        {
+            if (_reviewRun == run) Show("Game Review couldn't run Stockfish: " + ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            if (_reviewRun == run)
+            {
+                _reviewRun = null;
+                if (!review.IsComplete && review.Analysed == 0) _review = null; // cancelled before anything came in
+                UpdateReview();
+            }
+            run.Dispose();
+        }
+    }
+
+    /// <summary>Shows the review on the board, the move list, the verdict and the Review tab.</summary>
+    private void UpdateReview()
+    {
+        Moves.Show(_game, _ply);
+
+        // The board: a badge on the move just played and, if it wasn't the best, an arrow for the better move.
+        Board.Badge = null;
+        Board.BestMoveArrow = null;
+        if (LabelHere is MoveLabel label && _review is GameReview r)
+        {
+            var move = _game.Moves[_ply - 1];
+            Board.Badge = new NativeLichess.Board.SquareBadge(move.To, label.Symbol(), Hex(label));
+            if (label is not (MoveLabel.Best or MoveLabel.Brilliant or MoveLabel.Great)
+                && r.Eval(_ply - 1)?.BestMove is string best && _game.Positions[_ply - 1].ParseUci(best) is Move better)
+                Board.BestMoveArrow = (better.From, better.To);
+
+            Verdict.Visibility = Visibility.Visible;
+            VerdictDot.Fill = new Microsoft.UI.Xaml.Media.SolidColorBrush(Hex(label));
+            VerdictSymbol.Text = label.Symbol();
+            VerdictTitle.Text = label.Title();
+            VerdictText.Text = r.Explain(_ply - 1) ?? "";
+        }
+        else
+        {
+            Verdict.Visibility = Visibility.Collapsed;
+        }
+        ApplyArrows();
+        if (ReviewEvalHere is PositionEval here) EvalBar.Set(here.Score.WhiteWin / 100, WhiteAtBottom);
+        UpdateEvalVisibility();
+        UpdateReviewPanel();
+    }
+
+    private void UpdateReviewPanel()
+    {
+        bool running = _reviewRun is not null;
+        var review = EngineLocked ? null : _review;
+
+        ReviewIntro.Visibility = review is null && !running ? Visibility.Visible : Visibility.Collapsed;
+        ReviewProgressPanel.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        ReviewResults.Visibility = review is not null && review.Analysed > 1 ? Visibility.Visible : Visibility.Collapsed;
+        ReviewAgainButton.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
+
+        // Before the review: what's needed to start it.
+        int plies = _game.PlyCount;
+        StartReviewButton.IsEnabled = !EngineLocked && plies > 0 && EngineInstalled;
+        ReviewNote.Text = EngineLocked ? "Game Review is off while you're playing a game against a person."
+            : !EngineInstalled ? "Stockfish isn't installed. See engine/README.md in the project to add it."
+            : plies == 0 ? "Play or import some moves first."
+            : $"Takes about {Math.Max(1, (int)Math.Round((plies + 1) * ReviewMoveTimes[Math.Clamp(AppSettings.Current.ReviewDepth, 0, 2)] / 1000.0))} seconds for this game ({(plies + 1) / 2} moves).";
+
+        if (review is null) return;
+        if (running)
+        {
+            ReviewProgress.Value = review.Progress;
+            ReviewProgressText.Text = $"Reviewing… {review.Progress:0%}";
+        }
+
+        int matching = review.MatchingPlies(_game);
+        bool changed = matching < review.Plies || _game.PlyCount != review.Plies;
+        bool stopped = !running && !review.IsComplete;
+        StaleText.Text = stopped ? $"The review was stopped at {review.Progress:0%}, so it only covers the start of the game."
+            : "The moves changed since the review, so it only covers the moves before the change.";
+        StaleText.Visibility = changed || stopped ? Visibility.Visible : Visibility.Collapsed;
+        WhiteName.Text = _game.Headers.TryGetValue("White", out var w) && w != "?" ? w : "White";
+        BlackName.Text = _game.Headers.TryGetValue("Black", out var b) && b != "?" ? b : "Black";
+        WhiteAccuracy.Text = review.Accuracy(ChessColor.White) is double wa ? $"{wa:0.0}%" : "–";
+        BlackAccuracy.Text = review.Accuracy(ChessColor.Black) is double ba ? $"{ba:0.0}%" : "–";
+
+        var shares = new double?[review.Plies + 1];
+        var marks = new List<(int, Windows.UI.Color)>();
+        for (int ply = 0; ply <= review.Plies; ply++)
+        {
+            shares[ply] = review.Eval(ply)?.Score.WhiteWin / 100;
+            if (ply > 0 && review.Label(ply - 1) is MoveLabel l && (l.IsError() || l is MoveLabel.Brilliant or MoveLabel.Great)) marks.Add((ply, Hex(l)));
+        }
+        Graph.Set(shares, marks, _ply);
+
+        LabelTable.Children.Clear();
+        var header = LabelRow(null, "", WhiteName.Text, BlackName.Text);
+        header.Opacity = 0.6;
+        LabelTable.Children.Add(header);
+        foreach (var label in MoveLabels.All)
+            LabelTable.Children.Add(LabelRow(label, label.Plural(), review.Count(label, ChessColor.White).ToString(), review.Count(label, ChessColor.Black).ToString()));
+    }
+
+    private static Grid LabelRow(MoveLabel? label, string title, string white, string black)
+    {
+        var row = new Grid { ColumnSpacing = 8, Height = 24 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+        if (label is MoveLabel l)
+        {
+            var dot = new Grid { Width = 20, Height = 20 };
+            dot.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Fill = new Microsoft.UI.Xaml.Media.SolidColorBrush(Hex(l)) });
+            dot.Children.Add(new TextBlock
+            {
+                Text = l.Symbol(),
+                FontSize = 10,
+                FontWeight = Microsoft.UI.Text.FontWeights.Black,
+                Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            row.Children.Add(dot);
+        }
+        var name = new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center };
+        if (label is MoveLabel colored && colored.IsError()) name.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Hex(colored));
+        Grid.SetColumn(name, 1);
+        row.Children.Add(name);
+        foreach (var (text, column) in new[] { (white, 2), (black, 3) })
+        {
+            var cell = new TextBlock
+            {
+                Text = text,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                FontWeight = label is null ? Microsoft.UI.Text.FontWeights.Normal : Microsoft.UI.Text.FontWeights.SemiBold,
+                Opacity = text == "0" ? 0.35 : 1,
+            };
+            Grid.SetColumn(cell, column);
+            row.Children.Add(cell);
+        }
+        return row;
+    }
+
     private string StatusFor(Position position)
     {
         if (position.IsCheckmate) return $"Checkmate. {(position.SideToMove == ChessColor.White ? "Black" : "White")} wins.";
@@ -318,6 +572,8 @@ public sealed partial class AnalysisPage : Page
 
     private void OnNewBoard(object sender, RoutedEventArgs e)
     {
+        CancelReview();
+        _review = null;
         _game = new Game();
         _ply = 0;
         TitleText.Text = "Analysis board";
@@ -366,6 +622,8 @@ public sealed partial class AnalysisPage : Page
             else
                 game = Pgn.Parse(text);
 
+            CancelReview();
+            _review = null;
             _game = game;
             _ply = game.PlyCount;
             Board.Orientation = ChessColor.White;
@@ -395,4 +653,5 @@ public sealed partial class AnalysisPage : Page
 }
 
 /// <summary>A game to open on the Analysis board.</summary>
-public sealed record AnalysisRequest(Game Game, ChessColor Orientation, string? Title, bool AtEnd);
+/// <param name="Review">Start Game Review straight away.</param>
+public sealed record AnalysisRequest(Game Game, ChessColor Orientation, string? Title, bool AtEnd, bool Review = false);

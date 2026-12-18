@@ -49,6 +49,9 @@ public sealed class AppSettings : INotifyPropertyChanged
     public int RaceBest300 { get; set => Set(ref field, value); }
     public int StreakBest { get; set => Set(ref field, value); }
 
+    // Game review: 0 = fast, 1 = normal, 2 = deep
+    public int ReviewDepth { get; set => Set(ref field, value); } = 1;
+
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;

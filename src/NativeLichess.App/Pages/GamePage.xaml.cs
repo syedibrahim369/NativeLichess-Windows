@@ -322,9 +322,9 @@ public sealed partial class GamePage : Page
 
         if (_state.IsOver)
         {
-            var review = ActionButton("", "Review", null);
-            review.IsEnabled = false;
-            ToolTipService.SetToolTip(review, "Game Review with Stockfish is coming in a later update.");
+            var review = ActionButton("", "Review", () =>
+                App.MainWindow?.OpenAnalysis(new AnalysisRequest(Game, _state.MyColor, _state.Title, AtEnd: false, Review: true)));
+            ToolTipService.SetToolTip(review, "Game Review: check every move with Stockfish");
             buttons.Add(review);
             buttons.Add(ActionButton("", "Analyze", OpenInAnalysis));
             buttons.Add(ActionButton("", "New game", () => App.MainWindow?.ShowLobby()));

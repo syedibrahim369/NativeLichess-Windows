@@ -191,6 +191,15 @@ public sealed partial class ChessBoard : UserControl
         set { _engineArrows = value ?? []; RenderShapes(); }
     }
 
+    /// <summary>Game review: the better move, drawn as a green arrow.</summary>
+    public (int From, int To)? BestMoveArrow
+    {
+        get => _bestMoveArrow;
+        set { _bestMoveArrow = value; RenderShapes(); }
+    }
+
+    private (int From, int To)? _bestMoveArrow;
+
     public SquareBadge? Badge
     {
         get => _badge;
@@ -570,6 +579,9 @@ public sealed partial class ChessBoard : UserControl
             var c = EngineArrowColor;
             AddArrow(from, to, UiColor.FromArgb((byte)(i == 0 ? 204 : 102), c.R, c.G, c.B), S * (i == 0 ? 0.16 : 0.12));
         }
+
+        if (_bestMoveArrow is var (bestFrom, bestTo))
+            AddArrow(bestFrom, bestTo, ShapeColor(ShapeBrush.Green, 0.8), S * 0.16);
 
         var all = new List<BoardShape>(_shapes);
         if (_drawing is BoardShape d) all.Add(d);

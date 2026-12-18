@@ -31,6 +31,9 @@ public sealed class MoveListView : UserControl
 
     public string EmptyText { get; set; } = "Make a move on the board.";
 
+    /// <summary>Game review: a symbol shown after a move (by move index), such as "??" in red.</summary>
+    public Func<int, (string Symbol, Windows.UI.Color Color)?>? Annotation { get; set; }
+
     public void Show(Game game, int currentPly)
     {
         _list.Children.Clear();
@@ -60,7 +63,7 @@ public sealed class MoveListView : UserControl
             }
             for (int col = whiteToMove ? 1 : 2; col <= 2 && i < game.PlyCount; col++, i++)
             {
-                var button = MoveButton(game.SanMoves[i], i + 1, i + 1 == currentPly);
+                var button = MoveButton(game.SanMoves[i], i + 1, i + 1 == currentPly, Annotation?.Invoke(i));
                 Grid.SetColumn(button, col);
                 row.Children.Add(button);
                 if (i + 1 == currentPly) current = button;
@@ -73,11 +76,24 @@ public sealed class MoveListView : UserControl
         else if (currentPly >= game.PlyCount) _scroller.ChangeView(null, double.MaxValue, null, disableAnimation: true);
     }
 
-    private Button MoveButton(string san, int ply, bool isCurrent)
+    private Button MoveButton(string san, int ply, bool isCurrent, (string Symbol, Windows.UI.Color Color)? annotation)
     {
+        object content = san;
+        if (annotation is var (symbol, color))
+        {
+            var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
+            panel.Children.Add(new TextBlock { Text = san });
+            panel.Children.Add(new TextBlock
+            {
+                Text = symbol,
+                FontWeight = Microsoft.UI.Text.FontWeights.Black,
+                Foreground = new SolidColorBrush(isCurrent ? Microsoft.UI.Colors.White : color),
+            });
+            content = panel;
+        }
         var button = new Button
         {
-            Content = san,
+            Content = content,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(8, 3, 8, 3),
