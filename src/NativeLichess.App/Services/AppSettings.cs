@@ -42,6 +42,13 @@ public sealed class AppSettings : INotifyPropertyChanged
     public string PuzzleTheme { get; set => Set(ref field, value); } = "mix";
     public string PuzzleDifficulty { get; set => Set(ref field, value); } = "normal";
 
+    // Timed puzzles: personal bests (kept on this PC only)
+    public int RaceMode { get; set => Set(ref field, value); }          // 0 = timed, 1 = streak
+    public int RaceDuration { get; set => Set(ref field, value); } = 180;
+    public int RaceBest180 { get; set => Set(ref field, value); }
+    public int RaceBest300 { get; set => Set(ref field, value); }
+    public int StreakBest { get; set => Set(ref field, value); }
+
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;

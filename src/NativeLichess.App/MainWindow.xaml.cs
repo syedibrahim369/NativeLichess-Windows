@@ -151,6 +151,9 @@ public sealed partial class MainWindow : Window
             case "Puzzles":
                 NavigateTo(typeof(PuzzlesPage), null);
                 break;
+            case "TimedPuzzles":
+                NavigateTo(typeof(TimedPuzzlesPage), null);
+                break;
             case "Settings" or "Account":
                 NavigateTo(typeof(SettingsPage), null);
                 break;
