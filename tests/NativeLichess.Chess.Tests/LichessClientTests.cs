@@ -221,5 +221,36 @@ public class LichessClientTests
         var batch = await client.PuzzleBatchAsync("fork", 5);
         Assert.True(batch.Select(p => p.Puzzle.Id).Distinct().Count() >= 2);
         Assert.All(batch, p => Assert.True(NativeLichess.Lichess.Puzzles.PuzzleSession.Create(p).IsPlayersTurn));
+
+        // Players: a profile, its rating history, recent games and the leaderboards.
+        var history = await client.RatingHistoryAsync("thibault");
+        Assert.Contains(history, h => h.Entries.Count > 1);
+        var games = await client.UserGamesAsync("thibault", 3);
+        Assert.NotEmpty(games);
+        Assert.All(games, g => Assert.False(string.IsNullOrEmpty(g.Id)));
+        var boards = await client.LeaderboardsAsync();
+        Assert.True(boards["blitz"].Count >= 10);
+        Assert.True(boards["blitz"][0].Rating("blitz") > 2500);
+    }
+
+    [Fact]
+    public void PlayerDataDecodes()
+    {
+        var history = LichessClient.Decode<List<RatingHistory>>("""[{"name":"Blitz","points":[[2024,0,31,1500],[2023,11,1,1480]]},{"name":"Bullet","points":[]}]"""u8.ToArray());
+        Assert.Equal(new DateTime(2023, 12, 1), history[0].Entries[0].Date); // months are 0-based, and sorted
+        Assert.Equal(1500, history[0].Entries[1].Rating);
+        Assert.Empty(history[1].Entries);
+
+        var game = LichessClient.Decode<GameExport>("""
+            {"id":"abc","rated":true,"variant":"standard","speed":"blitz","perf":"blitz","createdAt":1700000000000,"status":"mate",
+             "players":{"white":{"user":{"name":"Alice","id":"alice"},"rating":1500,"ratingDiff":6},"black":{"aiLevel":3}},
+             "winner":"white","opening":{"eco":"C20","name":"King's Pawn Game"},"moves":"e4 e5","clock":{"initial":180,"increment":2}}
+            """u8.ToArray());
+        Assert.Equal("win", game.ResultFor("alice"));
+        Assert.Equal("Stockfish level 3", game.Players.Black.DisplayName);
+        Assert.Equal("King's Pawn Game", game.Opening!.Name);
+
+        var boards = LichessClient.Decode<Dictionary<string, List<LeaderboardUser>>>("""{"bullet":[{"id":"a","username":"A","title":"GM","perfs":{"bullet":{"rating":3200,"progress":5}}}]}"""u8.ToArray());
+        Assert.Equal(3200, boards["bullet"][0].Rating("bullet"));
     }
 }

@@ -111,6 +111,8 @@ public sealed partial class GamePage : Page
         }
     }
 
+    private bool _endSoundPlayed;
+
     private void OnStateChanged(LiveGameChange change, int pliesBefore)
     {
         switch (change)
@@ -134,6 +136,8 @@ public sealed partial class GamePage : Page
                 // Slide the piece only for a single new move while following the game.
                 Refresh(animate: ViewingLive && Game.PlyCount == pliesBefore + 1);
                 PlayPremoveIfPossible();
+                // After the last move's own sound, which this one replaces.
+                if (_state.IsOver && !_endSoundPlayed) { _endSoundPlayed = true; Sounds.GameEnd(); }
                 break;
 
             case LiveGameChange.Chat:

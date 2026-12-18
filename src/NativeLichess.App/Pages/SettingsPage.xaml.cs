@@ -19,6 +19,7 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
+        ShowAbout();
 
         foreach (var theme in BoardTheme.All)
         {
@@ -111,6 +112,31 @@ public sealed partial class SettingsPage : Page
         ConnectionText.Text = version is null
             ? (LichessClient.IsHttp3Supported ? "HTTP/3 (QUIC) is available on this PC." : "HTTP/3 (QUIC) is not available on this PC; using HTTP/2.")
             : $"Connected to lichess.org over HTTP/{(version.Major >= 2 ? version.Major.ToString() : version.ToString())}.";
+    }
+
+    private void ShowAbout()
+    {
+        string version = System.Reflection.Assembly.GetExecutingAssembly()
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "dev";
+        int plus = version.IndexOf('+');
+        VersionText.Text = $"Version {(plus > 0 ? version[..plus] : version)} · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
+
+        string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Pieces", "cburnett", "wN.svg");
+        if (File.Exists(icon)) AboutIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(icon));
+
+        EngineText.Text = File.Exists(NativeLichess.Lichess.Engine.UciEngine.DefaultPath)
+            ? "Game Review uses Stockfish, bundled with the app. Stockfish is free software under the GNU GPL v3. It runs on this PC, and it is turned off while you play a live game against a person."
+            : "Stockfish wasn't found in the app's Engine folder, so Game Review is unavailable. Run scripts\\get-stockfish.ps1 and rebuild.";
+    }
+
+    private async void OnOpenLicence(object sender, RoutedEventArgs e)
+    {
+        string path = System.IO.Path.Combine(AppContext.BaseDirectory, "LICENSE.txt");
+        if (File.Exists(path))
+            await Windows.System.Launcher.LaunchFileAsync(await Windows.Storage.StorageFile.GetFileFromPathAsync(path));
+        else
+            await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.gnu.org/licenses/gpl-3.0.html"));
     }
 
     private async void OnSignIn(object sender, RoutedEventArgs e) => await Account.SignInWithBrowserAsync();

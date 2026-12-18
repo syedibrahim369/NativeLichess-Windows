@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="NativeLichess.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -110,6 +110,36 @@
                         <ToggleSwitch x:Name="PremovesSwitch" Header="Premoves" />
                         <ToggleSwitch x:Name="ConfirmMovesSwitch" Header="Confirm each move in live games" />
                         <ToggleSwitch x:Name="NotificationsSwitch" Header="Desktop notifications for challenges" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Image x:Name="AboutIcon" Width="44" Height="44" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="NativeLichess" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                <TextBlock x:Name="VersionText" Opacity="0.65" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                                   Text="A native Windows app for lichess.org. Free software under the GNU General Public License v3. It is not affiliated with lichess.org." />
+                        <StackPanel Orientation="Horizontal" Spacing="20">
+                            <HyperlinkButton Content="Source code on GitHub" Padding="0,2" NavigateUri="https://github.com/syedibrahim369/NativeLichess-Windows" />
+                            <HyperlinkButton Content="Licence" Click="OnOpenLicence" Padding="0,2" />
+                            <HyperlinkButton Content="lichess.org" NavigateUri="https://lichess.org" Padding="0,2" />
+                        </StackPanel>
+
+                        <TextBlock Text="Chess engine" FontWeight="SemiBold" Margin="0,6,0,0" />
+                        <TextBlock x:Name="EngineText" TextWrapping="Wrap" Opacity="0.8" />
+                        <HyperlinkButton Content="Stockfish source code" NavigateUri="https://github.com/official-stockfish/Stockfish" Padding="0,2" />
+
+                        <TextBlock Text="Piece sets" FontWeight="SemiBold" Margin="0,6,0,0" />
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8" LineHeight="20"
+                                   Text="From lila, the Lichess server. cburnett by Colin M.L. Burnett and merida by Armando Hernandez Marroquin (GPLv2 or later); chessnut by Alexis Luengas (Apache 2.0); fantasy and spatial by Maurizio Monge (MIT)." />
+                        <TextBlock Text="Lichess's puzzles, games, ratings and cloud analysis come from the Lichess API." TextWrapping="Wrap" Opacity="0.6"
+                                   Style="{StaticResource CaptionTextBlockStyle}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

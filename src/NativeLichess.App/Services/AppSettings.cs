@@ -52,6 +52,10 @@ public sealed class AppSettings : INotifyPropertyChanged
     // Game review: 0 = fast, 1 = normal, 2 = deep
     public int ReviewDepth { get; set => Set(ref field, value); } = 1;
 
+    // Stockfish on this PC
+    public bool PlayOffline { get; set => Set(ref field, value); }
+    public string? OfflineGame { get; set => Set(ref field, value); }   // an unfinished game, as JSON
+
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;

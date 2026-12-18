@@ -241,6 +241,7 @@ public sealed partial class TimedPuzzlesPage : Page
     {
         Board.Movable = null;
         Board.SetPosition(before.Play(move), move);
+        Sounds.Error(); // after the move's own sound, which it replaces
         UpdatePanel();
     }
 
@@ -353,6 +354,7 @@ public sealed partial class TimedPuzzlesPage : Page
 
     private void ShowFinished(PuzzleRun run)
     {
+        Sounds.GameEnd();
         run.Finish();
         _timer.Stop();
         _busy = false;

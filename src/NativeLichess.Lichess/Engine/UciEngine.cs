@@ -43,6 +43,7 @@ public sealed class UciEngine : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _multiPv = 1;
     private bool _chess960;
+    private int _skill = 20;
 
     private UciEngine(Process process)
     {
@@ -121,11 +122,27 @@ public sealed class UciEngine : IAsyncDisposable
     /// Searches a position for a fixed time and returns the best move and the top <paramref name="multiPv"/>
     /// lines, with scores from White's point of view.
     /// </summary>
-    public async Task<EngineResult> AnalyseAsync(Position position, int movetimeMs, int multiPv = 1, CancellationToken ct = default)
+    public Task<EngineResult> AnalyseAsync(Position position, int movetimeMs, int multiPv = 1, CancellationToken ct = default) =>
+        SearchAsync(position, $"movetime {Math.Max(10, movetimeMs)}", multiPv, 20, ct);
+
+    /// <summary>
+    /// The move Stockfish plays at a given strength: its Skill Level (0–20) with a depth and time limit.
+    /// Null when there is no legal move.
+    /// </summary>
+    public async Task<string?> BestMoveAsync(Position position, int skill, int depth, int movetimeMs, CancellationToken ct = default) =>
+        (await SearchAsync(position, $"depth {Math.Max(1, depth)} movetime {Math.Max(10, movetimeMs)}", 1, skill, ct).ConfigureAwait(false)).BestMove;
+
+    private async Task<EngineResult> SearchAsync(Position position, string go, int multiPv, int skill, CancellationToken ct)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            skill = Math.Clamp(skill, 0, 20);
+            if (skill != _skill)
+            {
+                Send($"setoption name Skill Level value {skill}");
+                _skill = skill;
+            }
             if (multiPv != _multiPv)
             {
                 Send($"setoption name MultiPV value {multiPv}");
@@ -137,7 +154,7 @@ public sealed class UciEngine : IAsyncDisposable
                 _chess960 = position.IsChess960;
             }
             Send("position fen " + position.ToFen());
-            Send($"go movetime {Math.Max(10, movetimeMs)}");
+            Send("go " + go);
 
             var lines = new SortedDictionary<int, EngineLine>();
             string? best = null;

@@ -9,6 +9,26 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, e) => WriteCrashLog(e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => WriteCrashLog(e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) => e.SetObserved(); // a forgotten task must not end the app
+    }
+
+    /// <summary>Keeps the details of a crash in %LOCALAPPDATA%\NativeLichess\crash.log (the last few).</summary>
+    private static void WriteCrashLog(Exception? ex)
+    {
+        if (ex is null) return;
+        try
+        {
+            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NativeLichess");
+            Directory.CreateDirectory(dir);
+            string path = System.IO.Path.Combine(dir, "crash.log");
+            if (File.Exists(path) && new FileInfo(path).Length > 200_000) File.Delete(path);
+            File.AppendAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] NativeLichess {typeof(App).Assembly.GetName().Version}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception logError) when (logError is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     public static MainWindow? MainWindow { get; private set; }

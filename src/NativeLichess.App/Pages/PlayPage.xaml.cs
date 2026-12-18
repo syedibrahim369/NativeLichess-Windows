@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using NativeLichess.Board;
 using NativeLichess.Lichess;
+using NativeLichess.Lichess.Engine;
 using NativeLichess.Lichess.Models;
 using NativeLichess.Services;
 
@@ -40,6 +41,10 @@ public sealed partial class PlayPage : Page
         LevelPicker.Items = Enumerable.Range(1, 8).Select(i => i.ToString()).ToList();
         LevelPicker.SelectedIndex = play.AiLevel - 1;
         LevelPicker.SelectionChanged += (_, i) => play.AiLevel = i + 1;
+
+        WherePicker.Items = ["On Lichess", "On this PC"];
+        WherePicker.SelectedIndex = AppSettings.Current.PlayOffline ? 1 : 0;
+        WherePicker.SelectionChanged += (_, i) => { AppSettings.Current.PlayOffline = i == 1; UpdateComputerCard(); };
 
         AiClockPicker.Items = PlayService.AiClocks;
         AiClockPicker.SelectedIndex = Math.Max(0, Array.IndexOf(PlayService.AiClocks, play.AiClock));
@@ -113,14 +118,20 @@ public sealed partial class PlayPage : Page
     {
         bool signedIn = AccountService.Current.IsSignedIn;
         SignedOutCard.Visibility = signedIn ? Visibility.Collapsed : Visibility.Visible;
-        SignedInContent.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
+        // Signed out, only Stockfish on this PC is offered.
+        ModeRow.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
         ScopeBar.IsOpen = signedIn && AccountService.Current.LacksPlayScopes;
+        ShowTab();
+        UpdateResumeBar();
     }
+
+    private static bool SignedIn => AccountService.Current.IsSignedIn;
 
     private void ShowTab()
     {
-        int tab = Tabs.SelectedIndex;
+        int tab = SignedIn ? Tabs.SelectedIndex : ComputerTab;
         ComputerCard.Visibility = tab == ComputerTab ? Visibility.Visible : Visibility.Collapsed;
+        UpdateComputerCard();
         PairingCard.Visibility = tab == PairingTab ? Visibility.Visible : Visibility.Collapsed;
         ChallengeCard.Visibility = tab is FriendTab or BotsTab ? Visibility.Visible : Visibility.Collapsed;
 
@@ -154,8 +165,88 @@ public sealed partial class PlayPage : Page
 
     // ------------------------------------------------------------------ computer
 
+    private bool Offline => !SignedIn || AppSettings.Current.PlayOffline;
+
+    private void UpdateComputerCard()
+    {
+        bool offline = Offline;
+        WhereRow.Visibility = SignedIn ? Visibility.Visible : Visibility.Collapsed;
+        ComputerTitle.Text = offline ? "Play Stockfish on this PC" : "Play Stockfish on Lichess";
+        AiClockRow.Visibility = offline ? Visibility.Collapsed : Visibility.Visible;
+        PlayAiText.Text = offline ? "Play offline" : "Play Stockfish";
+        bool engine = OfflinePlay.EngineAvailable;
+        OfflineNote.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
+        OfflineNote.Text = engine
+            ? "No clock and no account needed. Hints and takebacks are allowed, and an unfinished game is kept until you come back."
+            : "Stockfish isn't installed in the app's Engine folder, so offline games aren't available.";
+        PlayAiButton.IsEnabled = !offline || engine;
+    }
+
+    private void UpdateResumeBar()
+    {
+        var game = OfflinePlay.Current;
+        ResumeBar.IsOpen = game is { IsOver: false } && OfflinePlay.EngineAvailable;
+        if (game is null) return;
+        int moves = (game.Game.PlyCount + 1) / 2;
+        ResumeBar.Message = $"{game.Title} (offline) · {moves} move{(moves == 1 ? "" : "s")} played" +
+            (game.IsPlayersTurn ? " · your turn" : "");
+    }
+
+    private void OnResumeOffline(object sender, RoutedEventArgs e) => App.MainWindow?.OpenOfflineGame();
+
+    private async void OnAbandonOffline(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Abandon this game?",
+            Content = "The unfinished game against Stockfish will be deleted.",
+            PrimaryButtonText = "Abandon",
+            CloseButtonText = "Keep it",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        OfflinePlay.Close();
+        UpdateResumeBar();
+    }
+
+    private void StartOffline()
+    {
+        var play = PlayService.Current;
+        var color = play.AiColor switch
+        {
+            "white" => Chess.Color.White,
+            "black" => Chess.Color.Black,
+            _ => Random.Shared.Next(2) == 0 ? Chess.Color.White : Chess.Color.Black,
+        };
+        var start = play.Variant == "chess960" ? OfflineGame.RandomChess960Start() : Chess.Position.Initial;
+        OfflinePlay.Start(new OfflineGame(start, color, play.AiLevel));
+        App.MainWindow?.OpenOfflineGame();
+    }
+
     private async void OnPlayAi(object sender, RoutedEventArgs e)
     {
+        if (Offline)
+        {
+            if (OfflinePlay.Current is { IsOver: false })
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = "Start a new game?",
+                    Content = "Your unfinished game against Stockfish will be deleted.",
+                    PrimaryButtonText = "New game",
+                    SecondaryButtonText = "Resume it",
+                    CloseButtonText = "Cancel",
+                    DefaultButton = ContentDialogButton.Secondary,
+                };
+                var answer = await dialog.ShowAsync();
+                if (answer == ContentDialogResult.Secondary) { App.MainWindow?.OpenOfflineGame(); return; }
+                if (answer != ContentDialogResult.Primary) return;
+            }
+            StartOffline();
+            return;
+        }
         PlayAiButton.IsEnabled = false;
         AiBusy.IsActive = true;
         string? id = await PlayService.Current.StartAiGameAsync();

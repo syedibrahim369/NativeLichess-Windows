@@ -223,6 +223,9 @@ public sealed partial class ChessBoard : UserControl
         var old = _position;
         _position = position;
         _lastMove = lastMove;
+        // A sound when the board moves on by one move (a move played or received, or stepping forward).
+        if (lastMove is Move played && old.IsLegal(played) && old.Play(played).RepetitionKey == position.RepetitionKey)
+            Services.Sounds.PlayMove(old, played);
         bool doAnimate = animate && AppSettings.Current.AnimateMoves;
         SyncSprites(old, position, doAnimate);
         _skipAnimationTo = null;

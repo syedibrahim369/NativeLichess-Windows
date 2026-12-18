@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="NativeLichess.Pages.PlayersPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:NativeLichess.Controls"
+    NavigationCacheMode="Required">
+
+    <Page.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+    </Page.Resources>
+
+    <Grid Padding="24,16,24,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="8" MaxWidth="940">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Search for a player" QueryIcon="Find"
+                            TextChanged="OnSearchTextChanged" SuggestionChosen="OnSuggestionChosen" QuerySubmitted="OnQuerySubmitted" />
+            <Button x:Name="MyProfileButton" Grid.Column="1" Click="OnMyProfile" ToolTipService.ToolTip="Your profile">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE77B;" FontSize="14" />
+                    <TextBlock Text="My profile" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="LeaderboardsButton" Grid.Column="2" Click="OnShowLeaderboards" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE734;" FontSize="14" />
+                    <TextBlock Text="Leaderboards" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <InfoBar x:Name="Message" Grid.Row="1" IsOpen="False" MaxWidth="940" />
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="2">
+            <StackPanel MaxWidth="940" Padding="0,0,0,24" Spacing="18">
+                <ProgressRing x:Name="LoadingRing" IsActive="False" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,40" />
+
+                <!-- Leaderboards -->
+                <StackPanel x:Name="LeaderboardPanel" Spacing="12">
+                    <TextBlock Text="Leaderboards" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <VariableSizedWrapGrid x:Name="Boards" Orientation="Horizontal" ItemWidth="306" ItemHeight="344" />
+                </StackPanel>
+
+                <!-- A player's profile -->
+                <StackPanel x:Name="ProfilePanel" Spacing="18" Visibility="Collapsed">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="72" Height="72" VerticalAlignment="Top">
+                            <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.25" />
+                            <TextBlock x:Name="Initial" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock x:Name="TitleBadge" FontSize="26" FontWeight="Bold" Foreground="#D59020" VerticalAlignment="Center" />
+                                <TextBlock x:Name="NameText" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" IsTextSelectionEnabled="True" />
+                                <Border x:Name="OnlineBadge" Background="#2A629924" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock Text="● Online" Foreground="#7BBF3A" FontSize="12" />
+                                </Border>
+                                <FontIcon x:Name="PatronIcon" Glyph="&#xE735;" Foreground="#D59020" FontSize="16" VerticalAlignment="Center"
+                                          ToolTipService.ToolTip="Lichess Patron" />
+                            </StackPanel>
+                            <TextBlock x:Name="RealName" Opacity="0.7" />
+                            <TextBlock x:Name="Bio" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="Facts" Opacity="0.65" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TosWarning" Foreground="#E0483E" Text="This account violated the Lichess Terms of Service." />
+                            <TextBlock x:Name="DisabledNote" Opacity="0.7" Text="This account is closed." />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                                <Button x:Name="ChallengeButton" Style="{StaticResource AccentButtonStyle}" Click="OnChallenge">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE768;" FontSize="14" />
+                                        <TextBlock Text="Challenge" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="OnOpenProfile">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+                                        <TextBlock Text="lichess.org" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <VariableSizedWrapGrid x:Name="Ratings" Orientation="Horizontal" ItemWidth="180" ItemHeight="118" />
+
+                    <Border x:Name="HistoryCard" Style="{StaticResource Card}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Rating history" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                                <ComboBox x:Name="HistoryPerf" Grid.Column="1" MinWidth="150" Margin="8,0,0,0" SelectionChanged="OnHistoryPerfChanged" />
+                                <controls:SegmentedControl x:Name="RangePicker" Grid.Column="2" />
+                            </Grid>
+                            <controls:RatingChart x:Name="Chart" Height="210" />
+                            <TextBlock x:Name="HistorySummary" Opacity="0.75" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="StatsCard" Style="{StaticResource Card}">
+                        <StackPanel x:Name="Stats" Orientation="Horizontal" Spacing="28">
+                            <controls:ResultsDonut x:Name="Donut" Width="88" Height="88" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Recent games" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock x:Name="GamesNote" Opacity="0.6" />
+                        <StackPanel x:Name="Games" Spacing="2" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -50,7 +50,17 @@ public sealed partial class MainWindow : Window
     public void ShowLobby()
     {
         Services.PlayService.Current.ActiveGameId = null;
+        Services.OfflinePlay.Showing = false;
         if (ReferenceEquals(Nav.SelectedItem, PlayItem)) NavigateTo(typeof(PlayPage), null);
+        else Nav.SelectedItem = PlayItem;
+    }
+
+    /// <summary>Shows the game against Stockfish on this PC (<see cref="Services.OfflinePlay.Current"/>).</summary>
+    public void OpenOfflineGame()
+    {
+        Services.PlayService.Current.ActiveGameId = null;
+        Services.OfflinePlay.Showing = true;
+        if (ReferenceEquals(Nav.SelectedItem, PlayItem)) NavigateTo(typeof(OfflineGamePage), null);
         else Nav.SelectedItem = PlayItem;
     }
 
@@ -140,6 +150,7 @@ public sealed partial class MainWindow : Window
         {
             case "Play":
                 if (Services.PlayService.Current.ActiveGameId is string gameId) NavigateTo(typeof(GamePage), gameId);
+                else if (Services.OfflinePlay.Showing && Services.OfflinePlay.Current is not null) NavigateTo(typeof(OfflineGamePage), null);
                 else NavigateTo(typeof(PlayPage), null);
                 break;
             case "Analysis":
@@ -153,6 +164,9 @@ public sealed partial class MainWindow : Window
                 break;
             case "TimedPuzzles":
                 NavigateTo(typeof(TimedPuzzlesPage), null);
+                break;
+            case "Players":
+                NavigateTo(typeof(PlayersPage), null);
                 break;
             case "Settings" or "Account":
                 NavigateTo(typeof(SettingsPage), null);

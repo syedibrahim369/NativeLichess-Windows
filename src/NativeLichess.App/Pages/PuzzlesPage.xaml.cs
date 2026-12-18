@@ -173,6 +173,7 @@ public sealed partial class PuzzlesPage : Page
                 _showingWrongMove = true;
                 Board.Movable = null;
                 Board.SetPosition(before.Play(move), move);
+                Sounds.Error(); // after the move's own sound, which it replaces
                 UpdatePanel();
                 await Task.Delay(600);
                 if (gen != _generation) return;

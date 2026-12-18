@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="NativeLichess.Pages.PlayPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -24,6 +24,16 @@
         <StackPanel MaxWidth="820" Padding="28,16,28,28" Spacing="16">
             <TextBlock Text="Play" Style="{StaticResource TitleTextBlockStyle}" />
 
+            <!-- An unfinished game against Stockfish on this PC -->
+            <InfoBar x:Name="ResumeBar" Severity="Informational" IsOpen="False" IsClosable="False" Title="Unfinished game">
+                <InfoBar.ActionButton>
+                    <Button Content="Resume" Style="{StaticResource AccentButtonStyle}" Click="OnResumeOffline" />
+                </InfoBar.ActionButton>
+                <InfoBar.Content>
+                    <HyperlinkButton Content="Abandon it" Click="OnAbandonOffline" Margin="0,0,0,8" />
+                </InfoBar.Content>
+            </InfoBar>
+
             <!-- Signed out -->
             <Border x:Name="SignedOutCard" Style="{StaticResource Card}" Visibility="Collapsed">
                 <Grid ColumnSpacing="14">
@@ -34,7 +44,7 @@
                     </Grid.ColumnDefinitions>
                     <FontIcon Glyph="&#xE77B;" FontSize="28" />
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="Sign in with your Lichess account to play Stockfish, people, friends and bots." />
+                               Text="Sign in with your Lichess account to play people, friends and bots. You can play Stockfish on this PC right now." />
                     <Button Grid.Column="2" Content="Sign in" Style="{StaticResource AccentButtonStyle}" Click="OnSignIn" />
                 </Grid>
             </Border>
@@ -55,7 +65,7 @@
                 <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False" IsClosable="True" Closed="OnErrorClosed" />
 
                 <!-- Mode and variant -->
-                <Grid ColumnSpacing="12">
+                <Grid x:Name="ModeRow" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -68,12 +78,16 @@
                 <!-- Computer -->
                 <Border x:Name="ComputerCard" Style="{StaticResource Card}">
                     <StackPanel Spacing="14">
-                        <TextBlock Text="Play Stockfish on Lichess" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock x:Name="ComputerTitle" Text="Play Stockfish on Lichess" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <StackPanel x:Name="WhereRow" Orientation="Horizontal">
+                            <TextBlock Text="Where" Style="{StaticResource Label}" />
+                            <controls:SegmentedControl x:Name="WherePicker" />
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Strength" Style="{StaticResource Label}" />
                             <controls:SegmentedControl x:Name="LevelPicker" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="AiClockRow" Orientation="Horizontal">
                             <TextBlock Text="Time control" Style="{StaticResource Label}" />
                             <controls:SegmentedControl x:Name="AiClockPicker" />
                         </StackPanel>
@@ -81,12 +95,13 @@
                             <TextBlock Text="Play as" Style="{StaticResource Label}" />
                             <controls:SegmentedControl x:Name="AiColorPicker" />
                         </StackPanel>
+                        <TextBlock x:Name="OfflineNote" Opacity="0.7" TextWrapping="Wrap" Visibility="Collapsed" />
                         <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                             <ProgressRing x:Name="AiBusy" IsActive="False" Width="20" Height="20" />
                             <Button x:Name="PlayAiButton" Style="{StaticResource AccentButtonStyle}" Padding="24,8" Click="OnPlayAi">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE768;" FontSize="14" />
-                                    <TextBlock Text="Play Stockfish" />
+                                    <TextBlock x:Name="PlayAiText" Text="Play Stockfish" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>

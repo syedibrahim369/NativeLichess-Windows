@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="NativeLichess.Pages.OfflineGamePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:board="using:NativeLichess.Board"
+    xmlns:controls="using:NativeLichess.Controls">
+
+    <Grid Padding="24,12,24,20" ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
+            <StackPanel x:Name="BoardColumn" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Top">
+                <controls:PlayerBar x:Name="TopBar" />
+                <board:ChessBoard x:Name="Board" />
+                <controls:PlayerBar x:Name="BottomBar" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Column="1" RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" MinHeight="120" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Click="OnLobby" ToolTipService.ToolTip="Back to the lobby (an unfinished game is kept)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72B;" FontSize="12" />
+                        <TextBlock Text="Lobby" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <FontIcon Glyph="&#xE7F4;" FontSize="13" Opacity="0.7" />
+                    <TextBlock x:Name="GameInfo" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Click="OnFlip" ToolTipService.ToolTip="Flip board (F)">
+                    <FontIcon Glyph="&#xE8AB;" FontSize="14" />
+                </Button>
+            </Grid>
+
+            <InfoBar x:Name="ErrorBar" Grid.Row="1" Severity="Error" IsOpen="False" IsClosable="True" />
+
+            <Border x:Name="ResultCard" Grid.Row="2" Visibility="Collapsed" CornerRadius="8" Padding="14,10"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock x:Name="ScoreText" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                    <TextBlock x:Name="ResultText" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel x:Name="StatusRow" Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                <ProgressRing x:Name="ThinkingRing" IsActive="False" Width="16" Height="16" />
+                <TextBlock x:Name="StatusText" Opacity="0.75" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <controls:MoveListView x:Name="Moves" Grid.Row="4" />
+
+            <Grid Grid.Row="5" ColumnSpacing="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button HorizontalAlignment="Stretch" ToolTipService.ToolTip="First move (Home)" Click="OnFirst">
+                    <FontIcon Glyph="&#xE892;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Previous move (Left)" Click="OnPrevious">
+                    <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="2" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Next move (Right)" Click="OnNext">
+                    <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                </Button>
+                <Button Grid.Column="3" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Current position (End)" Click="OnLast">
+                    <FontIcon Glyph="&#xE893;" FontSize="14" />
+                </Button>
+            </Grid>
+
+            <Grid x:Name="Actions" Grid.Row="6" ColumnSpacing="6" />
+
+            <TextBlock x:Name="StatsText" Grid.Row="7" Opacity="0.6" Style="{StaticResource CaptionTextBlockStyle}" />
+        </Grid>
+    </Grid>
+</Page>
