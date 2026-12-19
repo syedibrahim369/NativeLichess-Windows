@@ -125,6 +125,19 @@
                         </StackPanel>
                         <TextBlock TextWrapping="Wrap" Opacity="0.8"
                                    Text="A native Windows app for lichess.org. Free software under the GNU General Public License v3. It is not affiliated with lichess.org." />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button x:Name="UpdateButton" Click="OnCheckForUpdates">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE895;" FontSize="14" />
+                                    <TextBlock Text="Check for updates" />
+                                </StackPanel>
+                            </Button>
+                            <ProgressRing x:Name="UpdateBusy" Width="16" Height="16" IsActive="False" />
+                            <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
+                        </StackPanel>
+                        <HyperlinkButton x:Name="UpdateLink" Padding="0,2" Visibility="Collapsed" Click="OnOpenRelease" />
+                        <ToggleSwitch x:Name="AutoUpdateToggle" Header="Check for updates when the app starts (once a day)" Toggled="OnAutoUpdateToggled" />
+
                         <StackPanel Orientation="Horizontal" Spacing="20">
                             <HyperlinkButton Content="Source code on GitHub" Padding="0,2" NavigateUri="https://github.com/syedibrahim369/NativeLichess-Windows" />
                             <HyperlinkButton Content="Licence" Click="OnOpenLicence" Padding="0,2" />

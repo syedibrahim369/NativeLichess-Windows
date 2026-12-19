@@ -125,6 +125,23 @@ public sealed partial class Position
     // ------------------------------------------------------------------ UCI
 
     /// <summary>
+    /// Reads a move as a person types it: SAN with or without + # ! ?, castling with zeros
+    /// ("0-0") or no dashes, a lower-case piece letter ("nf3"), or UCI ("g1f3"). Null if not legal.
+    /// </summary>
+    public Move? ParseTyped(string text)
+    {
+        string t = text.Trim().TrimEnd('+', '#', '!', '?');
+        if (t.Length == 0) return null;
+        string castle = t.ToUpperInvariant().Replace('0', 'O');
+        if (castle is "O-O" or "OO") t = "O-O";
+        else if (castle is "O-O-O" or "OOO") t = "O-O-O";
+        if (ParseSan(t) is Move san) return san;
+        if (t.Length > 2 && "nrqk".Contains(t[0]) && ParseSan(char.ToUpperInvariant(t[0]) + t[1..]) is Move fixedCase) return fixedCase;
+        // "b" is ambiguous (bishop or b-file pawn): only read it as a bishop if no pawn move matched.
+        if (t.Length > 2 && t[0] == 'b' && ParseSan("B" + t[1..]) is Move bishop) return bishop;
+        return ParseUci(t.ToLowerInvariant());
+    }
+    /// <summary>
     /// Parses a UCI move. Castling is accepted as king-to-destination (e1g1) in standard chess
     /// and as king-takes-rook (e1h1) in both standard chess and Chess960.
     /// </summary>

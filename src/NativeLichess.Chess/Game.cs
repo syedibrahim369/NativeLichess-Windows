@@ -29,6 +29,12 @@ public sealed class Game
     /// <summary>PGN tag pairs, in insertion order.</summary>
     public Dictionary<string, string> Headers { get; } = [];
 
+    /// <summary>
+    /// Comments from a PGN, keyed by the ply they follow (0: before the first move). Clock and eval
+    /// commands such as [%clk 0:03:00] are left out.
+    /// </summary>
+    public Dictionary<int, string> Comments { get; } = [];
+
     public Position StartPosition => _positions[0];
 
     public Position Current => _positions[^1];
@@ -74,6 +80,7 @@ public sealed class Game
         _moves.RemoveAt(_moves.Count - 1);
         _san.RemoveAt(_san.Count - 1);
         _positions.RemoveAt(_positions.Count - 1);
+        Comments.Remove(_moves.Count + 1);
     }
 
     /// <summary>Keeps only the first <paramref name="plies"/> moves.</summary>

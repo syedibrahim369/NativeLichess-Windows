@@ -12,9 +12,14 @@ using ChessColor = NativeLichess.Chess.Color;
 
 namespace NativeLichess.Pages;
 
-/// <summary>Lichess TV: the featured game of a channel, streamed live with ticking clocks.</summary>
+/// <summary>A particular game to watch live (a friend's, or one from an arena).</summary>
+/// <param name="Player">Whose side to show, when known only once the game's players come in.</param>
+public sealed record WatchRequest(string GameId, ChessColor Orientation, string? Title, string? Player = null);
+
+/// <summary>Lichess TV: the featured game of a channel, or any one game, streamed live with ticking clocks.</summary>
 public sealed partial class TvPage : Page
 {
+    private WatchRequest? _watch;
     private static string _channel = "best"; // remembered while the app runs
 
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
@@ -40,6 +45,7 @@ public sealed partial class TvPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        if (e.Parameter is WatchRequest watch) _watch = watch;
         Start();
         _clockTimer.Start();
     }
@@ -54,7 +60,15 @@ public sealed partial class TvPage : Page
 
     private void OnChannelChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (Channels.SelectedItem is not ListViewItem { Tag: string id } || id == _channel && _feed is not null) return;
+        if (Channels.SelectedItem is not ListViewItem { Tag: string id }) return;
+        if (_watch is not null)
+        {
+            _watch = null;
+            _channel = id;
+            if (_feed is not null) Start();
+            return;
+        }
+        if (id == _channel && _feed is not null) return;
         _channel = id;
         if (_feed is not null) Start(); // not yet on screen: OnNavigatedTo starts it
     }
@@ -64,10 +78,67 @@ public sealed partial class TvPage : Page
     {
         _feed?.Cancel();
         _feed = new CancellationTokenSource();
-        _state = new TvFeedState(chess960: _channel == "chess960");
         _flipped = false;
+        bool watching = _watch is not null;
+        HeaderText.Text = _watch?.Title ?? "Lichess TV";
+        IntroText.Text = watching ? "This game, streamed live." : "The best game being played right now on the selected channel, streamed live.";
+        BackToTvButton.Visibility = watching ? Visibility.Visible : Visibility.Collapsed;
+        Channels.Visibility = watching ? Visibility.Collapsed : Visibility.Visible;
+        if (_watch is WatchRequest w)
+        {
+            Channels.SelectedIndex = -1;
+            _state = new TvFeedState();
+            _state.SetOrientation(w.Orientation);
+            Render(animate: false);
+            _ = RunWatchAsync(w.GameId, _feed.Token);
+            return;
+        }
+        if (Channels.SelectedIndex < 0)
+            Channels.SelectedIndex = TvChannel.All.ToList().FindIndex(c => c.Id == _channel);
+        _state = new TvFeedState(chess960: _channel == "chess960");
         Render(animate: false);
         _ = RunFeedAsync(_channel, _feed.Token);
+    }
+
+    private void OnBackToTv(object sender, RoutedEventArgs e)
+    {
+        _watch = null;
+        Start();
+    }
+
+    /// <summary>Streams one game until it ends; a dropped connection is picked up again.</summary>
+    private async Task RunWatchAsync(string gameId, CancellationToken ct)
+    {
+        for (int attempt = 0; attempt < 5 && !ct.IsCancellationRequested; attempt++)
+        {
+            ShowStatus("Connecting…", busy: true);
+            try
+            {
+                await foreach (string line in Client.WatchGameAsync(gameId, ct))
+                {
+                    if (!_state.HandleGameStreamLine(line)) continue;
+                    if (_watch?.Player is string p && _state.Black?.Id is string b && string.Equals(b, p, StringComparison.OrdinalIgnoreCase) && _state.Orientation != ChessColor.Black)
+                        _state.SetOrientation(ChessColor.Black);
+                    ShowStatus(_state.Finished is string f ? "The game is over (" + f + ")." : null);
+                    Render(animate: _state.LastUpdateWasMove);
+                }
+                // Lichess ends the stream when the game ends.
+                ShowStatus("The game is over.");
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (LichessException ex)
+            {
+                if (ct.IsCancellationRequested) return;
+                ShowStatus(ex.StatusCode == 404 ? "This game couldn't be found." : ex.ShortMessage, busy: false);
+                if (ex.StatusCode == 404) return;
+            }
+            try { await Task.Delay(TimeSpan.FromSeconds(3), ct); }
+            catch (OperationCanceledException) { return; }
+        }
     }
 
     private async Task RunFeedAsync(string channel, CancellationToken ct)

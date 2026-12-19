@@ -23,6 +23,41 @@ public class LichessClientTests
         }
     }
 
+    /// <summary>Refuses a token for a missing permission, and answers anonymous requests.</summary>
+    private sealed class ScopeHandler(string body) : HttpMessageHandler
+    {
+        public List<bool> Authorized { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            bool auth = request.Headers.Authorization is not null;
+            Authorized.Add(auth);
+            return Task.FromResult(auth
+                ? new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("""{"error":"Missing scope: study:read"}""", Encoding.UTF8, "application/json") }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+        }
+    }
+
+    [Fact]
+    public async Task PublicReadsWorkWithATokenMissingTheirPermission()
+    {
+        var handler = new ScopeHandler("""{"tour":{"id":"t1","name":"Open"},"rounds":[{"id":"r1","name":"Round 1"}]}""");
+        using var client = new LichessClient(handler) { Token = "lip_old" };
+        var ev = await client.BroadcastAsync("t1");
+        Assert.Equal("Open", ev.Tour.Name);
+        Assert.Equal([true, false], handler.Authorized);
+
+        var studies = new ScopeHandler("{\"id\":\"s1\",\"name\":\"One\"}\n{\"id\":\"s2\",\"name\":\"Two\"}\n");
+        using var reader = new LichessClient(studies) { Token = "lip_old" };
+        Assert.Equal(["s1", "s2"], (await reader.StudiesByAsync("bob")).Select(s => s.Id));
+
+        // Signed out: one anonymous request.
+        var anonymous = new ScopeHandler("""{"tour":{"id":"t1"},"rounds":[]}""");
+        using var guest = new LichessClient(anonymous);
+        await guest.BroadcastAsync("t1");
+        Assert.Equal([false], anonymous.Authorized);
+    }
+
     [Fact]
     public async Task RequestsAskForHttp3AndSendTheToken()
     {
@@ -223,7 +258,13 @@ public class LichessClientTests
         Assert.All(batch, p => Assert.True(NativeLichess.Lichess.Puzzles.PuzzleSession.Create(p).IsPlayersTurn));
 
         // Players: a profile, its rating history, recent games and the leaderboards.
-        var history = await client.RatingHistoryAsync("thibault");
+        // Lichess sometimes answers with an empty history for a player, so ask a few.
+        var history = new List<RatingHistory>();
+        foreach (string name in new[] { "thibault", "DrNykterstein", "penguingim1" })
+        {
+            history = await client.RatingHistoryAsync(name);
+            if (history.Any(h => h.Entries.Count > 1)) break;
+        }
         Assert.Contains(history, h => h.Entries.Count > 1);
         var games = await client.UserGamesAsync("thibault", 3);
         Assert.NotEmpty(games);
@@ -231,6 +272,48 @@ public class LichessClientTests
         var boards = await client.LeaderboardsAsync();
         Assert.True(boards["blitz"].Count >= 10);
         Assert.True(boards["blitz"][0].Rating("blitz") > 2500);
+
+        // Opening explorer (masters needs no sign-in): 1.e4 is answered mostly by c5 and e5, and a
+        // top game downloads as PGN that the parser reads.
+        var explorer = await client.ExplorerAsync(ExplorerSource.Masters, "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+        Assert.True(explorer.Total > 100_000);
+        Assert.Equal("c5", explorer.MoveList[0].San);
+        Assert.NotEmpty(explorer.GameList);
+        string pgn = await client.ExplorerGamePgnAsync(ExplorerSource.Masters, explorer.GameList[0].Id);
+        Assert.True(Pgn.Parse(pgn).PlyCount > 1);
+
+        // Community, all read-only: arenas, broadcasts, studies, and players' status.
+        var arenas = await client.ArenasAsync();
+        Assert.NotEmpty(arenas.Created!.Concat(arenas.Started!));
+        var someArena = (arenas.Started!.Count > 0 ? arenas.Started : arenas.Created!)[0];
+        Assert.NotNull(someArena.Clock);
+        var arena = await client.ArenaAsync(someArena.Id);
+        Assert.Equal(someArena.Id, arena.Id);
+        Assert.NotNull(arena.Standing);
+
+        var broadcasts = await client.BroadcastsAsync();
+        var entry = broadcasts.Active!.Concat(broadcasts.Past?.CurrentPageResults ?? []).First(e => e.Round is not null);
+        Assert.False(string.IsNullOrEmpty(entry.Tour.Name));
+        var withRounds = await client.BroadcastAsync(entry.Tour.Id);
+        Assert.NotEmpty(withRounds.Rounds!);
+        var round = await client.BroadcastRoundAsync(entry.Round!.Id);
+        Assert.Equal(entry.Round.Id, round.Round.Id);
+        if (round.Games is { Count: > 0 } broadcastGames)
+        {
+            string gamePgn = await client.BroadcastGamePgnAsync(round.Round.Id, broadcastGames[0].Id);
+            Assert.Contains("[White ", gamePgn);
+        }
+
+        var studies = await client.StudiesByAsync("thibault");
+        Assert.NotEmpty(studies);
+        string studyPgn = await client.StudyPgnAsync(studies[0].Id);
+        var chapters = Pgn.SplitGames(studyPgn);
+        Assert.NotEmpty(chapters);
+        Pgn.Parse(chapters[0]);
+
+        var statuses = await client.UserStatusAsync(["thibault", "DrNykterstein"]);
+        Assert.Equal(2, statuses.Count);
+        Assert.Contains(statuses, s => s.Title == "GM");
     }
 
     [Fact]
@@ -252,5 +335,32 @@ public class LichessClientTests
 
         var boards = LichessClient.Decode<Dictionary<string, List<LeaderboardUser>>>("""{"bullet":[{"id":"a","username":"A","title":"GM","perfs":{"bullet":{"rating":3200,"progress":5}}}]}"""u8.ToArray());
         Assert.Equal(3200, boards["bullet"][0].Rating("bullet"));
+    }
+
+    [Fact]
+    public void ExplorerDecodes()
+    {
+        var r = LichessClient.Decode<ExplorerResult>("""
+            {"white":431551,"draws":610338,"black":326236,
+             "moves":[{"uci":"c7c5","san":"c5","averageRating":2396,"white":194269,"draws":273851,"black":159166,"game":null,
+                       "opening":{"eco":"B20","name":"Sicilian Defense"}}],
+             "topGames":[{"uci":"c7c5","id":"dfYKaW8J","winner":null,"black":{"name":"Nakamura, Hi","rating":2816},
+                          "white":{"name":"Carlsen, M.","rating":2839},"year":2025,"month":"2025-10"}],
+             "opening":{"eco":"B00","name":"King's Pawn"}}
+            """u8.ToArray());
+        Assert.Equal(1_368_125, r.Total);
+        Assert.Equal("c5", r.MoveList[0].San);
+        var (white, draws, black) = r.MoveList[0].Percentages();
+        Assert.Equal(100, white + draws + black);
+        Assert.Equal((31, 44, 25), (white, draws, black));
+        Assert.Equal("½-½", r.GameList[0].Result);
+        Assert.Equal("Carlsen, M.", r.GameList[0].White.Name);
+        Assert.Equal("B00", r.Opening!.Eco);
+
+        // A position no game reached: no moves, no top games, no opening.
+        var empty = LichessClient.Decode<ExplorerResult>("""{"white":0,"draws":0,"black":0,"moves":[],"topGames":[]}"""u8.ToArray());
+        Assert.Empty(empty.MoveList);
+        Assert.Null(empty.Opening);
+        Assert.Equal((0, 0, 0), new ExplorerMove("e2e4", "e4", null, 0, 0, 0).Percentages());
     }
 }

@@ -122,12 +122,42 @@ public sealed partial class SettingsPage : Page
         int plus = version.IndexOf('+');
         VersionText.Text = $"Version {(plus > 0 ? version[..plus] : version)} · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
 
+        ShowUpdateState();
         string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Pieces", "cburnett", "wN.svg");
         if (File.Exists(icon)) AboutIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(icon));
 
         EngineText.Text = File.Exists(NativeLichess.Lichess.Engine.UciEngine.DefaultPath)
             ? "Game Review uses Stockfish, bundled with the app. Stockfish is free software under the GNU GPL v3. It runs on this PC, and it is turned off while you play a live game against a person."
             : "Stockfish wasn't found in the app's Engine folder, so Game Review is unavailable. Run scripts\\get-stockfish.ps1 and rebuild.";
+    }
+
+    private void ShowUpdateState()
+    {
+        AutoUpdateToggle.IsOn = AppSettings.Current.CheckForUpdates;
+        var release = Updates.Available;
+        UpdateLink.Visibility = release is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateLink.Content = release is null ? "" : $"Download version {release.Version} from GitHub";
+        if (release is not null && UpdateText.Text.Length == 0) UpdateText.Text = $"Version {release.Version} is available.";
+    }
+
+    private async void OnCheckForUpdates(object sender, RoutedEventArgs e)
+    {
+        UpdateButton.IsEnabled = false;
+        UpdateBusy.IsActive = true;
+        UpdateText.Text = "";
+        UpdateText.Text = await Updates.CheckAsync();
+        UpdateBusy.IsActive = false;
+        UpdateButton.IsEnabled = true;
+        ShowUpdateState();
+    }
+
+    private void OnAutoUpdateToggled(object sender, RoutedEventArgs e) => AppSettings.Current.CheckForUpdates = AutoUpdateToggle.IsOn;
+
+    private async void OnOpenRelease(object sender, RoutedEventArgs e)
+    {
+        var url = Updates.Available?.HtmlUrl;
+        var uri = url is not null && url.StartsWith("https://github.com/", StringComparison.Ordinal) ? new Uri(url) : NativeLichess.Lichess.Updates.UpdateChecker.ReleasesPage;
+        await Windows.System.Launcher.LaunchUriAsync(uri);
     }
 
     private async void OnOpenLicence(object sender, RoutedEventArgs e)

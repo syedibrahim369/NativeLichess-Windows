@@ -12,9 +12,10 @@ public static class LichessOAuth
 {
     public const string ClientId = "native-lichess-windows";
 
-    /// <summary>The same scopes as the macOS app.</summary>
+    /// <summary>The macOS app's scopes, plus friends, messages, arenas and studies.</summary>
     public static readonly string[] Scopes =
-        ["preference:read", "challenge:read", "challenge:write", "board:play", "puzzle:read", "puzzle:write"];
+        ["preference:read", "challenge:read", "challenge:write", "board:play", "puzzle:read", "puzzle:write",
+         "follow:read", "follow:write", "msg:write", "tournament:write", "study:read"];
 
     private const string Unreserved = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
 

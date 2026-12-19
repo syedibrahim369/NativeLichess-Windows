@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="NativeLichess.Pages.OfflineGamePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -57,12 +57,13 @@
 
             <Border x:Name="ResultCard" Grid.Row="2" Visibility="Collapsed" CornerRadius="8" Padding="14,10"
                     Background="{ThemeResource AccentFillColorDefaultBrush}">
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBlock x:Name="ScoreText" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                    <TextBlock x:Name="ResultText" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"
+                    <TextBlock x:Name="ResultText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"
                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                </StackPanel>
+                </Grid>
             </Border>
 
             <StackPanel x:Name="StatusRow" Grid.Row="3" Orientation="Horizontal" Spacing="8">

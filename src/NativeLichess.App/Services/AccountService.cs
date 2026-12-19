@@ -44,6 +44,9 @@ public sealed class AccountService : INotifyPropertyChanged
     /// <summary>The token can't create games or challenges.</summary>
     public bool LacksPlayScopes => MissingScopes.Contains("board:play") || MissingScopes.Contains("challenge:write");
 
+    /// <summary>Whether the token has a permission (assumed yes when it couldn't be checked).</summary>
+    public bool HasScope(string scope) => !MissingScopes.Contains(scope);
+
     private async Task CheckScopesAsync()
     {
         try

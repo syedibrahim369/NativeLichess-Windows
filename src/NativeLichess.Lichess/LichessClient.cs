@@ -114,6 +114,12 @@ public sealed partial class LichessClient : IDisposable
     public async Task<List<T>> NdJsonAsync<T>(string path, IEnumerable<KeyValuePair<string, string>>? query = null, CancellationToken ct = default)
     {
         string text = await SendForStringAsync(MakeRequest(path, query: query, accept: "application/x-ndjson"), ct).ConfigureAwait(false);
+        return ParseNdJson<T>(text);
+    }
+
+    /// <summary>Decodes every line of an NDJSON body that parses as <typeparamref name="T"/>.</summary>
+    public static List<T> ParseNdJson<T>(string text)
+    {
         var result = new List<T>();
         foreach (string line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {

@@ -248,6 +248,10 @@ public sealed partial class PlayersPage : Page
 
         var me = AccountService.Current.Account;
         ChallengeButton.Visibility = me is not null && me.Id != user.Id && user.Disabled != true ? Visibility.Visible : Visibility.Collapsed;
+        bool other = me is not null && me.Id != user.Id && user.Disabled != true;
+        FollowButton.Visibility = other && (user.Followable != false || user.Following == true) ? Visibility.Visible : Visibility.Collapsed;
+        MessageButton.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
+        ShowFollowing(user.Following == true);
 
         // Ratings, in Lichess's order, for every category played.
         Ratings.Children.Clear();
@@ -508,6 +512,34 @@ public sealed partial class PlayersPage : Page
         ChallengeButton.IsEnabled = true;
         if (play.Notice is string notice)
             ShowMessage(notice + " The game opens when they accept.", notice.StartsWith("Challenge sent", StringComparison.Ordinal) ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+    }
+
+    private bool _following;
+
+    private void ShowFollowing(bool following)
+    {
+        _following = following;
+        FollowText.Text = following ? "Following" : "Follow";
+        FollowIcon.Glyph = following ? "\uE8FB" : "\uE8FA";
+        ToolTipService.SetToolTip(FollowButton, following ? "Click to unfollow" : "Follow to see them in Friends");
+    }
+
+    private async void OnFollow(object sender, RoutedEventArgs e)
+    {
+        if (_user is not User user) return;
+        FollowButton.IsEnabled = false;
+        bool follow = !_following;
+        string? error = await Social.SetFollowingAsync(user.Username, follow);
+        FollowButton.IsEnabled = true;
+        if (error is null) ShowFollowing(follow);
+        else ShowMessage(error);
+    }
+
+    private async void OnMessage(object sender, RoutedEventArgs e)
+    {
+        if (_user is not User user) return;
+        if (await Social.ComposeMessageAsync(XamlRoot, user.Username) is (string text, bool ok))
+            ShowMessage(text, ok ? InfoBarSeverity.Success : InfoBarSeverity.Error);
     }
 
     private async void OnOpenProfile(object sender, RoutedEventArgs e)

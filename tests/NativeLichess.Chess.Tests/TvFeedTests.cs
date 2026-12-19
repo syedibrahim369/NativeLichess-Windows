@@ -70,4 +70,23 @@ public class TvFeedTests
         Assert.False(tv.HandleLine("""{"t":"fen"}"""));
         Assert.Equal(Position.Initial.BoardFen(), tv.Position.BoardFen());
     }
+
+    [Fact]
+    public void FollowsASingleGameStream()
+    {
+        var tv = new TvFeedState(now: () => 0);
+        tv.SetOrientation(ChessColor.Black);
+        Assert.True(tv.HandleGameStreamLine("""{"id":"ylT1wlD2","variant":{"key":"standard"},"speed":"blitz","players":{"white":{"user":{"name":"beatles_21","title":"IM","id":"beatles_21"},"rating":2676},"black":{"user":{"name":"chesshamster2020","id":"chesshamster2020"},"rating":2604}}}"""));
+        Assert.Equal("ylT1wlD2", tv.GameId);
+        Assert.Equal(ChessColor.Black, tv.Orientation);
+        Assert.Equal("IM", tv.White!.Title);
+        Assert.Equal(2604, tv.Black!.Rating);
+
+        Assert.True(tv.HandleGameStreamLine("""{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","wc":180,"bc":180}"""));
+        Assert.True(tv.HandleGameStreamLine("""{"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","lm":"e2e4","wc":178,"bc":180}"""));
+        Assert.True(tv.LastUpdateWasMove);
+        Assert.Equal(178, tv.WhiteSeconds);
+        Assert.Null(tv.Finished);
+        Assert.False(tv.HandleGameStreamLine("not json"));
+    }
 }

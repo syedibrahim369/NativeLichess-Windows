@@ -63,7 +63,10 @@ public sealed partial class OfflineGamePage : Page
         _game = game;
         _endSoundPlayed = game.IsOver;
         _engine = UciEngine.StartAsync(UciEngine.DefaultPath, threads: 1, hashMb: 32);
-        GameInfo.Text = $"Offline · Level {game.Level}{(game.Game.StartPosition.IsChess960 ? " · Chess960" : "")}";
+        GameInfo.Text = game.Practice is { } practice
+            ? $"Endgame practice · {practice.Name} · {practice.GoalText}"
+            : $"Offline · Level {game.Level}{(game.Game.StartPosition.IsChess960 ? " · Chess960" : "")}";
+        ToolTipService.SetToolTip(GameInfo, game.Practice?.Tip);
         SetPlayers();
         Refresh(animate: false);
         Board.Focus(FocusState.Programmatic);
@@ -122,6 +125,7 @@ public sealed partial class OfflineGamePage : Page
         {
             _endSoundPlayed = true;
             Sounds.GameEnd(); // after the last move's own sound, which this replaces
+            if (_game.PracticeSucceeded == true) MarkEndgameDone(_game.PracticeId!);
         }
     }
 
@@ -249,9 +253,16 @@ public sealed partial class OfflineGamePage : Page
         AfterMove(animate: false);
     }
 
+    /// <summary>Remembers a practised endgame whose goal was met (shown ticked in Training).</summary>
+    internal static void MarkEndgameDone(string id)
+    {
+        var done = AppSettings.Current.EndgamesDone.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        if (done.Add(id)) AppSettings.Current.EndgamesDone = string.Join(',', done);
+    }
+
     private void Rematch()
     {
-        OfflinePlay.Start(new OfflineGame(Game.StartPosition, _game.PlayerColor, _game.Level));
+        OfflinePlay.Start(new OfflineGame(Game.StartPosition, _game.PlayerColor, _game.Level) { PracticeId = _game.PracticeId });
         App.MainWindow?.OpenOfflineGame();
     }
 
@@ -279,7 +290,12 @@ public sealed partial class OfflineGamePage : Page
         Moves.Show(Game, DisplayedPly);
         ResultCard.Visibility = _game.IsOver ? Visibility.Visible : Visibility.Collapsed;
         ScoreText.Text = _game.Score;
-        ResultText.Text = _game.ResultText ?? "";
+        ResultText.Text = (_game.ResultText ?? "") + _game.PracticeSucceeded switch
+        {
+            true => $" Goal met: {_game.Practice!.GoalText.ToLowerInvariant()}. Well done!",
+            false => $" Goal not met ({_game.Practice!.GoalText.ToLowerInvariant()}). Try again?",
+            null => "",
+        };
         StatsText.Text = _game.HintsUsed > 0 || _game.Takebacks > 0
             ? $"Hints used: {_game.HintsUsed} · Takebacks: {_game.Takebacks}"
             : "";
@@ -318,11 +334,13 @@ public sealed partial class OfflineGamePage : Page
             buttons.Add(review);
             buttons.Add(ActionButton("\uE9D9", "Analyze", () =>
                 App.MainWindow?.OpenAnalysis(new AnalysisRequest(Game, _game.PlayerColor, _game.Title, AtEnd: true))));
-            buttons.Add(ActionButton("\uE72C", "Rematch", Rematch));
-            buttons.Add(ActionButton("\uE710", "New", () =>
+            bool practice = _game.Practice is not null;
+            buttons.Add(ActionButton("\uE72C", practice ? "Try again" : "Rematch", Rematch));
+            buttons.Add(ActionButton(practice ? "\uE7BE" : "\uE710", practice ? "Training" : "New", () =>
             {
                 OfflinePlay.Close();
-                App.MainWindow?.ShowLobby();
+                if (practice) App.MainWindow?.OpenTraining(endgames: true);
+                else App.MainWindow?.ShowLobby();
             }));
         }
         else

@@ -1,0 +1,115 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="NativeLichess.Pages.BoardEditorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:NativeLichess.Controls">
+
+    <Grid Padding="24,16,24,24" ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="TopPalette" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" />
+            <Grid x:Name="EditorBoard" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top"
+                  CornerRadius="4" ContextRequested="OnBoardContextRequested" />
+            <StackPanel x:Name="BottomPalette" Grid.Row="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" />
+        </Grid>
+
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="14">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Set up a position" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}"
+                               Text="Pick a piece below or above the board, then click squares to place it. Click a piece of the same kind, or right-click, to remove it." />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Click="OnStart" ToolTipService.ToolTip="The starting position">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                            <TextBlock Text="Start" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="OnClear" ToolTipService.ToolTip="Remove every piece">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE75C;" FontSize="14" />
+                            <TextBlock Text="Clear" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="OnFlip" ToolTipService.ToolTip="Flip board (F)">
+                        <FontIcon Glyph="&#xE8AB;" FontSize="14" />
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="To move" FontWeight="SemiBold" />
+                    <controls:SegmentedControl x:Name="SidePicker" />
+                </StackPanel>
+
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Castling" FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <CheckBox x:Name="WhiteOO" Content="White O-O" Click="OnCastlingChanged" />
+                            <CheckBox x:Name="WhiteOOO" Content="White O-O-O" Click="OnCastlingChanged" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <CheckBox x:Name="BlackOO" Content="Black O-O" Click="OnCastlingChanged" />
+                            <CheckBox x:Name="BlackOOO" Content="Black O-O-O" Click="OnCastlingChanged" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="FEN" FontWeight="SemiBold" />
+                    <TextBox x:Name="FenBox" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                             KeyDown="OnFenKeyDown" LostFocus="OnFenLostFocus" IsSpellCheckEnabled="False" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Click="OnCopyFen">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                                <TextBlock Text="Copy" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="OnPasteFen">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE77F;" FontSize="14" />
+                                <TextBlock Text="Paste" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+
+                <InfoBar x:Name="ProblemBar" Severity="Warning" IsOpen="False" IsClosable="False" />
+
+                <StackPanel Spacing="8">
+                    <Button x:Name="AnalyseButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Click="OnAnalyse">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE9D9;" FontSize="14" />
+                            <TextBlock Text="Analyse this position" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="PlayButton" HorizontalAlignment="Stretch" Click="OnPlay">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE7F4;" FontSize="14" />
+                            <TextBlock x:Name="PlayText" Text="Play it against Stockfish" />
+                        </StackPanel>
+                    </Button>
+                    <Button HorizontalAlignment="Stretch" Click="OnCancel" Content="Back to the Analysis board" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -32,6 +32,17 @@ public sealed partial class MainWindow : Window
             Activate();
             if (Services.PlayService.Current.Incoming.Count > 0 && Services.PlayService.Current.ActiveGameId is null) ShowLobby();
         });
+
+        // A dot on Settings when a newer version is out (checked at most once a day).
+        Services.Updates.Changed += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (Nav.SettingsItem is NavigationViewItem settingsItem)
+            {
+                settingsItem.InfoBadge = Services.Updates.Available is null ? null : new InfoBadge();
+                ToolTipService.SetToolTip(settingsItem, Services.Updates.Available is { } r ? $"Settings: version {r.Version} is available" : "Settings (Ctrl+,)");
+            }
+        });
+        _ = Services.Updates.CheckDailyAsync();
     }
 
     // ------------------------------------------------------------------ navigation from pages
@@ -66,11 +77,73 @@ public sealed partial class MainWindow : Window
 
     public void ShowSettings() => Nav.SelectedItem = Nav.SettingsItem;
 
+    private Pages.WatchRequest? _pendingWatch;
+    /// <summary>Watches one game live in the TV section.</summary>
+    public void Watch(Pages.WatchRequest request)
+    {
+        var tv = Nav.MenuItems.OfType<NavigationViewItem>().First(i => (string)i.Tag == "TV");
+        if (ReferenceEquals(Nav.SelectedItem, tv)) NavigateTo(typeof(TvPage), request);
+        else
+        {
+            _pendingWatch = request;
+            Nav.SelectedItem = tv;
+        }
+    }
+
+    /// <summary>Opens a player's profile in Players.</summary>
+    public void OpenProfile(string username)
+    {
+        var players = Nav.MenuItems.OfType<NavigationViewItem>().First(i => (string)i.Tag == "Players");
+        if (ReferenceEquals(Nav.SelectedItem, players)) NavigateTo(typeof(PlayersPage), username);
+        else
+        {
+            _pendingProfile = username;
+            Nav.SelectedItem = players;
+        }
+    }
+
+    private string? _pendingProfile;
+
+    private string? _pendingTraining;
+
+    /// <summary>Opens Training, on the Endgames tab if asked.</summary>
+    public void OpenTraining(bool endgames)
+    {
+        string? section = endgames ? "endgames" : null;
+        if (ReferenceEquals(Nav.SelectedItem, TrainingItem)) NavigateTo(typeof(TrainingPage), section);
+        else
+        {
+            _pendingTraining = section;
+            Nav.SelectedItem = TrainingItem;
+        }
+    }
+
     /// <summary>Opens a game on the Analysis board.</summary>
     public void OpenAnalysis(Pages.AnalysisRequest request)
     {
         _pendingAnalysis = request;
         if (ReferenceEquals(Nav.SelectedItem, AnalysisItem)) NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
+        else Nav.SelectedItem = AnalysisItem;
+    }
+
+    private Pages.BoardEditorRequest? _pendingEditor;
+
+    /// <summary>Opens the board editor (in the Analysis section).</summary>
+    public void OpenBoardEditor(Pages.BoardEditorRequest request)
+    {
+        if (ReferenceEquals(Nav.SelectedItem, AnalysisItem))
+        {
+            NavigateTo(typeof(BoardEditorPage), request);
+            return;
+        }
+        _pendingEditor = request;
+        Nav.SelectedItem = AnalysisItem;
+    }
+
+    /// <summary>Back to the Analysis board as it was.</summary>
+    public void ShowAnalysis()
+    {
+        if (ReferenceEquals(Nav.SelectedItem, AnalysisItem)) NavigateTo(typeof(AnalysisPage), null);
         else Nav.SelectedItem = AnalysisItem;
     }
 
@@ -126,10 +199,10 @@ public sealed partial class MainWindow : Window
             work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2, width, height));
     }
 
-    /// <summary>Ctrl+1..6 jump to each section; Ctrl+, opens Settings.</summary>
+    /// <summary>Ctrl+1..9 jump to the first nine sections; Ctrl+, opens Settings.</summary>
     private void AddSectionShortcuts()
     {
-        for (int i = 0; i < Nav.MenuItems.Count; i++)
+        for (int i = 0; i < Math.Min(9, Nav.MenuItems.Count); i++)
         {
             var item = (NavigationViewItem)Nav.MenuItems[i];
             var accelerator = new KeyboardAccelerator { Key = VirtualKey.Number1 + i, Modifiers = VirtualKeyModifiers.Control };
@@ -154,10 +227,19 @@ public sealed partial class MainWindow : Window
                 else NavigateTo(typeof(PlayPage), null);
                 break;
             case "Analysis":
-                NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
+                if (_pendingEditor is Pages.BoardEditorRequest editor)
+                {
+                    _pendingEditor = null;
+                    NavigateTo(typeof(BoardEditorPage), editor);
+                }
+                else
+                {
+                    NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
+                }
                 break;
             case "TV":
-                NavigateTo(typeof(TvPage), null);
+                NavigateTo(typeof(TvPage), _pendingWatch);
+                _pendingWatch = null;
                 break;
             case "Puzzles":
                 NavigateTo(typeof(PuzzlesPage), null);
@@ -166,7 +248,24 @@ public sealed partial class MainWindow : Window
                 NavigateTo(typeof(TimedPuzzlesPage), null);
                 break;
             case "Players":
-                NavigateTo(typeof(PlayersPage), null);
+                NavigateTo(typeof(PlayersPage), _pendingProfile);
+                _pendingProfile = null;
+                break;
+            case "Friends":
+                NavigateTo(typeof(FriendsPage), null);
+                break;
+            case "Tournaments":
+                NavigateTo(typeof(TournamentsPage), null);
+                break;
+            case "Broadcasts":
+                NavigateTo(typeof(BroadcastsPage), null);
+                break;
+            case "Studies":
+                NavigateTo(typeof(StudiesPage), null);
+                break;
+            case "Training":
+                NavigateTo(typeof(TrainingPage), _pendingTraining);
+                _pendingTraining = null;
                 break;
             case "Settings" or "Account":
                 NavigateTo(typeof(SettingsPage), null);

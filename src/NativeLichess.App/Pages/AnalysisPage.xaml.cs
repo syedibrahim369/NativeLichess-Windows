@@ -39,16 +39,19 @@ public sealed partial class AnalysisPage : Page
         Unloaded += (_, _) =>
         {
             CancelEvalFetch();
+            _explorerFetch?.Cancel();
             PlayService.Current.PropertyChanged -= OnPlayChanged;
         };
         EvalToggle.IsOn = AppSettings.Current.CloudEval;
-        Tabs.Items = ["Moves", "Review"];
+        Tabs.Items = ["Moves", "Explorer", "Review"];
         Tabs.SelectedIndex = 0;
         Tabs.SelectionChanged += (_, _) => ShowTab();
         DepthPicker.Items = ["Fast", "Normal", "Deep"];
         DepthPicker.SelectedIndex = Math.Clamp(AppSettings.Current.ReviewDepth, 0, 2);
         DepthPicker.SelectionChanged += (_, i) => { AppSettings.Current.ReviewDepth = i; UpdateReviewPanel(); };
         Moves.Annotation = MoveAnnotation;
+        InitExplorer();
+        InitExtras();
         Graph.PlySelected += (_, ply) => GoTo(ply);
         UpdateEvalVisibility();
         Refresh(animate: false);
@@ -69,7 +72,7 @@ public sealed partial class AnalysisPage : Page
         Refresh(animate: false);
         if (request.Review)
         {
-            Tabs.SelectedIndex = 1;
+            Tabs.SelectedIndex = ReviewTab;
             ShowTab();
             _ = StartReviewAsync();
         }
@@ -85,6 +88,7 @@ public sealed partial class AnalysisPage : Page
         UpdateEvalVisibility();
         UpdateEval();
         UpdateReview();
+        UpdateExplorer();
     }
 
     private void UpdateEvalVisibility()
@@ -151,6 +155,7 @@ public sealed partial class AnalysisPage : Page
         StatusText.Text = StatusFor(position);
         UpdateEval();
         UpdateReview(); // also shows the moves
+        UpdateExplorer();
     }
 
     // ------------------------------------------------------------------ cloud evaluation
@@ -349,11 +354,13 @@ public sealed partial class AnalysisPage : Page
 
     private void ShowTab()
     {
-        bool review = Tabs.SelectedIndex == 1;
-        Moves.Visibility = review ? Visibility.Collapsed : Visibility.Visible;
-        ReviewPanel.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
-        ImportPanel.Visibility = review ? Visibility.Collapsed : Visibility.Visible;
+        int tab = Tabs.SelectedIndex;
+        Moves.Visibility = tab == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ExplorerPanel.Visibility = tab == ExplorerTab ? Visibility.Visible : Visibility.Collapsed;
+        ReviewPanel.Visibility = tab == ReviewTab ? Visibility.Visible : Visibility.Collapsed;
+        ImportPanel.Visibility = tab == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateReviewPanel();
+        UpdateExplorer();
     }
 
     private void OnStartReview(object sender, RoutedEventArgs e) => _ = StartReviewAsync();

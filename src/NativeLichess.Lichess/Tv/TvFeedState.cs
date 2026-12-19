@@ -42,6 +42,39 @@ public sealed class TvFeedState(bool chess960 = false, Func<long>? now = null)
         return true;
     }
 
+    /// <summary>The result once a watched game (see <see cref="HandleGameStreamLine"/>) has ended, such as "mate".</summary>
+    public string? Finished { get; private set; }
+
+    /// <summary>
+    /// Applies one line of /api/stream/game/{id}: the first line has the game and its players (and the
+    /// position, if under way), then each line has a FEN, the last move and both clocks.
+    /// </summary>
+    public bool HandleGameStreamLine(string line)
+    {
+        GameStreamLine? g;
+        try { g = JsonSerializer.Deserialize<GameStreamLine>(line, LichessClient.Json); }
+        catch (JsonException) { return false; }
+        if (g is null) return false;
+        if (g.Id is not null && g.Players is not null)
+        {
+            var white = g.Players.White;
+            var black = g.Players.Black;
+            Handle(new TvEvent("featured", new TvPayload(g.Id, Orientation == ChessColor.Black ? "black" : "white",
+            [
+                new TvPlayer("white", white?.User, white?.Rating, white?.Seconds, white?.AiLevel),
+                new TvPlayer("black", black?.User, black?.Rating, black?.Seconds, black?.AiLevel),
+            ], g.Fen ?? Position.StartFen, null, null, null)));
+            if (g.Status?.Name is string s && s is not ("started" or "created")) Finished = s;
+            return true;
+        }
+        if (g.Fen is null) return false;
+        Handle(new TvEvent("fen", new TvPayload(null, null, null, g.Fen, g.Lm ?? g.LastMove, g.Wc, g.Bc)));
+        return true;
+    }
+
+    /// <summary>Shows a watched game from the given side (the feed's own "featured" line sets this on TV).</summary>
+    public void SetOrientation(ChessColor color) => Orientation = color;
+
     public void Handle(TvEvent e)
     {
         var d = e.D!;

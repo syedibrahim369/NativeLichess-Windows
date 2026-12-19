@@ -31,7 +31,9 @@ public sealed record User(
     bool? Patron,
     bool? Disabled,
     bool? TosViolation,
-    string? Playing)
+    string? Playing,
+    bool? Following = null,
+    bool? Followable = null)
 {
     /// <summary>"GM Magnus" style name.</summary>
     public string DisplayName => string.IsNullOrEmpty(Title) ? Username : $"{Title} {Username}";

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="NativeLichess.Pages.TvPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -27,7 +27,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Lichess TV" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                <TextBlock x:Name="HeaderText" Text="Lichess TV" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <Button Grid.Column="1" Click="OnFlip" ToolTipService.ToolTip="Flip board (F)" AutomationProperties.Name="Flip board">
                     <FontIcon Glyph="&#xE8AB;" FontSize="14" />
                 </Button>
@@ -36,8 +36,14 @@
                     <FontIcon Glyph="&#xE8A7;" FontSize="14" />
                 </Button>
             </Grid>
-            <TextBlock TextWrapping="Wrap" Opacity="0.7"
+            <TextBlock x:Name="IntroText" TextWrapping="Wrap" Opacity="0.7"
                        Text="The best game being played right now on the selected channel, streamed live." />
+            <Button x:Name="BackToTvButton" Click="OnBackToTv" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                    <TextBlock Text="Back to TV channels" />
+                </StackPanel>
+            </Button>
 
             <ListView x:Name="Channels" SelectionMode="Single" SelectionChanged="OnChannelChanged"
                       CornerRadius="8" BorderThickness="1" Padding="0,4"

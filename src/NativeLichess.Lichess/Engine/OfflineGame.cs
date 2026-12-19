@@ -48,6 +48,14 @@ public sealed class OfflineGame
 
     public bool Resigned { get; private set; }
 
+    /// <summary>The endgame being practised (an <see cref="Training.Endgames"/> id), or null for a normal game.</summary>
+    public string? PracticeId { get; init; }
+
+    public Training.EndgamePractice? Practice => Training.Endgames.Find(PracticeId);
+
+    /// <summary>For endgame practice: whether the finished game met its goal (null while playing or for a normal game).</summary>
+    public bool? PracticeSucceeded => Practice is { } p && IsOver ? !Resigned && p.Achieved(Game, PlayerColor) : null;
+
     public Position Current => Game.Current;
 
     public bool IsOver => Resigned || Game.Status != GameStatus.Ongoing;
@@ -58,7 +66,8 @@ public sealed class OfflineGame
 
     public string EngineName => $"Stockfish level {Level}";
 
-    public string Title => PlayerColor == Color.White ? $"You vs {EngineName}" : $"{EngineName} vs You";
+    public string Title => Practice is { } p ? $"Endgame: {p.Name}"
+        : PlayerColor == Color.White ? $"You vs {EngineName}" : $"{EngineName} vs You";
 
     /// <summary>"1-0", "0-1", "½-½" or "*".</summary>
     public string Score
@@ -144,7 +153,7 @@ public sealed class OfflineGame
 
     // ------------------------------------------------------------------ saving
 
-    private sealed record Saved(string StartFen, bool Chess960, List<string> Moves, string PlayerColor, int Level, int HintsUsed, int Takebacks);
+    private sealed record Saved(string StartFen, bool Chess960, List<string> Moves, string PlayerColor, int Level, int HintsUsed, int Takebacks, string? PracticeId = null);
 
     /// <summary>The game as JSON, or null once it's over (nothing to resume).</summary>
     public string? Save()
@@ -152,7 +161,7 @@ public sealed class OfflineGame
         if (IsOver) return null;
         var saved = new Saved(Game.StartPosition.ToFen(), Game.StartPosition.IsChess960,
             Game.Moves.Select(m => m.ToUci(Game.StartPosition.IsChess960)).ToList(),
-            PlayerColor == Color.White ? "white" : "black", Level, HintsUsed, Takebacks);
+            PlayerColor == Color.White ? "white" : "black", Level, HintsUsed, Takebacks, PracticeId);
         return JsonSerializer.Serialize(saved);
     }
 
@@ -169,6 +178,7 @@ public sealed class OfflineGame
             {
                 HintsUsed = saved.HintsUsed,
                 Takebacks = saved.Takebacks,
+                PracticeId = saved.PracticeId,
             };
             foreach (string uci in saved.Moves)
                 if (!game.Game.TryPlayUci(uci)) break;

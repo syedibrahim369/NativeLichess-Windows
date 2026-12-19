@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="NativeLichess.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -28,7 +28,9 @@
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="True"
-            PaneDisplayMode="Left"
+            PaneDisplayMode="Auto"
+            CompactModeThresholdWidth="0"
+            ExpandedModeThresholdWidth="1100"
             OpenPaneLength="220"
             SelectionChanged="OnNavSelectionChanged">
             <NavigationView.MenuItems>
@@ -49,6 +51,21 @@
                 </NavigationViewItem>
                 <NavigationViewItem Content="Players" Tag="Players" ToolTipService.ToolTip="Players (Ctrl+6)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE716;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="TrainingItem" Content="Training" Tag="Training" ToolTipService.ToolTip="Training: coordinates and endgames (Ctrl+7)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7BE;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="FriendsItem" Content="Friends" Tag="Friends" ToolTipService.ToolTip="Friends (Ctrl+8)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE125;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="TournamentsItem" Content="Tournaments" Tag="Tournaments" ToolTipService.ToolTip="Arena tournaments (Ctrl+9)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="BroadcastsItem" Content="Broadcasts" Tag="Broadcasts" ToolTipService.ToolTip="Broadcasts of over-the-board events">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE93E;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="StudiesItem" Content="Studies" Tag="Studies" ToolTipService.ToolTip="Studies">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE82D;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>

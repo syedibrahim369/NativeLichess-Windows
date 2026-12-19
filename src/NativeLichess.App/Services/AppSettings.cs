@@ -52,6 +52,20 @@ public sealed class AppSettings : INotifyPropertyChanged
     // Game review: 0 = fast, 1 = normal, 2 = deep
     public int ReviewDepth { get; set => Set(ref field, value); } = 1;
 
+    // Opening explorer: "masters" or "lichess"
+    public string ExplorerSource { get; set => Set(ref field, value); } = "masters";
+
+    // Training (kept on this PC only)
+    public int CoordinateMode { get; set => Set(ref field, value); }       // 0 = find the square, 1 = name it
+    public int CoordinateSide { get; set => Set(ref field, value); }       // 0 = white, 1 = black, 2 = random
+    public int CoordinateBestFind { get; set => Set(ref field, value); }
+    public int CoordinateBestName { get; set => Set(ref field, value); }
+    public string EndgamesDone { get; set => Set(ref field, value); } = ""; // comma-separated ids
+
+    // Updates
+    public bool CheckForUpdates { get; set => Set(ref field, value); } = true;
+    public long LastUpdateCheck { get; set => Set(ref field, value); }   // Unix seconds
+
     // Stockfish on this PC
     public bool PlayOffline { get; set => Set(ref field, value); }
     public string? OfflineGame { get; set => Set(ref field, value); }   // an unfinished game, as JSON

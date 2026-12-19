@@ -138,4 +138,31 @@ public class NotationTests
         Assert.Equal(new[] { "e4", "e5", "Nf3", "Nc6", "Bb5", "a6" }, game.SanMoves);
         Assert.Throws<FormatException>(() => Game.FromUci("e2e4 e2e4"));
     }
+
+    [Theory]
+    [InlineData("Nf3", "g1f3")]
+    [InlineData("nf3", "g1f3")]
+    [InlineData("e4", "e2e4")]
+    [InlineData("e4!?", "e2e4")]
+    [InlineData("g1f3", "g1f3")]
+    [InlineData("E2E4", "e2e4")]
+    public void ReadsTypedMovesFromTheStart(string typed, string uci)
+    {
+        Assert.Equal(uci, Position.Initial.ParseTyped(typed)?.ToUci());
+    }
+
+    [Fact]
+    public void ReadsTypedCastlingAndRejectsNonsense()
+    {
+        var p = Position.FromFen("r3k2r/pppqbppp/2np1n2/4p3/2B1P1b1/2NP1N2/PPPBQPPP/R3K2R w KQkq - 0 1");
+        foreach (var typed in new[] { "O-O", "0-0", "oo", "O-O+" })
+            Assert.Equal("e1g1", p.ParseTyped(typed)?.ToUci());
+        Assert.Equal("e1c1", p.ParseTyped("0-0-0")?.ToUci());
+        Assert.Null(p.ParseTyped("Ke3"));
+        Assert.Null(p.ParseTyped("hello"));
+        Assert.Null(p.ParseTyped("   "));
+        // Lower-case b is the b-pawn when that's legal, otherwise a bishop.
+        Assert.Equal("b2b4", p.ParseTyped("b4")?.ToUci());
+        Assert.Equal("c4b5", p.ParseTyped("bb5")?.ToUci());
+    }
 }

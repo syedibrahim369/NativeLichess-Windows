@@ -87,4 +87,61 @@ public class PgnTests
         Assert.Equal("e1g1", game.Moves[0].ToUci());
         Assert.Equal("e1g1", game.Moves[0].ToUci(chess960: true));
     }
+
+    [Fact]
+    public void SplitsAFileIntoGames()
+    {
+        const string file = """
+            [Event "Casual"]
+            [White "A"]
+            [Black "B"]
+            [Date "2024.03.??"]
+
+            1. e4 e5 2. Nf3 1-0
+
+            [Event "Casual"]
+            [White "C"]
+            [Black "D"]
+
+            1. d4 d5 0-1
+            [White "E"]
+            1. c4 *
+            """;
+        var games = Pgn.SplitGames(file);
+        Assert.Equal(3, games.Count);
+        Assert.Equal(3, Pgn.Parse(games[0]).PlyCount);
+        Assert.Equal("D", Pgn.Parse(games[1]).Headers["Black"]);
+        Assert.Equal(1, Pgn.Parse(games[2]).PlyCount);
+        Assert.Equal("A – B (Casual, 2024.03)", Pgn.Describe(games[0]));
+        Assert.Equal("E – ?", Pgn.Describe(games[2]));
+
+        Assert.Single(Pgn.SplitGames("1. e4 e5"));
+        // A wrapped comment line that starts with a bracket is not a new game.
+        Assert.Single(Pgn.SplitGames("[White \"A\"]\n\n1. e4 {Good\n[%clk 0:03:00]} e5 *"));
+        Assert.Empty(Pgn.SplitGames("  \n "));
+    }
+
+    [Fact]
+    public void KeepsMainLineCommentsAndWritesThemBack()
+    {
+        const string pgn = """
+            [Event "Study: Chapter 1"]
+
+            { The Italian. } 1. e4 { [%clk 0:03:00] Best by test. } 1... e5 ( 1... c5 { Sicilian } ) 2. Nf3 { [%eval 0.3] } Nc6 3. Bc4 *
+            """;
+        var game = Pgn.Parse(pgn);
+        Assert.Equal(5, game.PlyCount);
+        Assert.Equal("The Italian.", game.Comments[0]);
+        Assert.Equal("Best by test.", game.Comments[1]);
+        Assert.False(game.Comments.ContainsKey(2)); // the variation's comment is skipped
+        Assert.False(game.Comments.ContainsKey(3)); // only an eval command
+
+        string written = game.ToPgn();
+        Assert.Contains("{The Italian.} 1. e4 {Best by test.} 1... e5 2. Nf3 Nc6 3. Bc4 *", written);
+        var again = Pgn.Parse(written);
+        Assert.Equal(game.Comments, again.Comments);
+
+        game.TruncateTo(0);
+        Assert.Equal(["The Italian."], game.Comments.Values);
+    }
 }

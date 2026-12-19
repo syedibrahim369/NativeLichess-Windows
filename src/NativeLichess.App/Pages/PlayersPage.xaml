@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="NativeLichess.Pages.PlayersPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -89,6 +89,15 @@
                                         <FontIcon Glyph="&#xE768;" FontSize="14" />
                                         <TextBlock Text="Challenge" />
                                     </StackPanel>
+                                </Button>
+                                <Button x:Name="FollowButton" Click="OnFollow" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon x:Name="FollowIcon" Glyph="&#xE8FA;" FontSize="14" />
+                                        <TextBlock x:Name="FollowText" Text="Follow" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="MessageButton" Click="OnMessage" Visibility="Collapsed" ToolTipService.ToolTip="Send a private message">
+                                    <FontIcon Glyph="&#xE8BD;" FontSize="14" />
                                 </Button>
                                 <Button Click="OnOpenProfile">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
