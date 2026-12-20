@@ -65,15 +65,15 @@ public class TrainingTests
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "engine", "stockfish.exe"));
         if (!File.Exists(path)) return;
-        await using var engine = await UciEngine.StartAsync(path, threads: 2, hashMb: 64);
+        await using var engine = await UciEngine.StartAsync(path, threads: 1, hashMb: 64);
         foreach (var e in Endgames.All)
         {
-            var result = await engine.AnalyseAsync(e.Start, movetimeMs: 1500);
+            var result = await engine.AnalyseToDepthAsync(e.Start, depth: 24);
             var score = result.Lines[0].Score;
             double win = score.WinFor(e.PlayerColor);
             Console.WriteLine($"EVAL {e.Id}: {score.Label} ({win:0}%)");
             // Without tablebases Stockfish shows bishop and knight as only about +2, though it is a forced mate,
-            // and less when other tests share the CPU.
+            // A fixed depth keeps the answer the same when other tests share the CPU.
             if (e.Goal == EndgameGoal.Win) Assert.True(win > (e.Id == "kbn-k" ? 55 : 85), $"{e.Id}: {score.Label} isn't a clear win");
             else Assert.True(win is > 30 and < 70, $"{e.Id}: {score.Label} isn't a draw");
         }

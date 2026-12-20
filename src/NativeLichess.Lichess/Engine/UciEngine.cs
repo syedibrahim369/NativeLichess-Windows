@@ -125,6 +125,10 @@ public sealed class UciEngine : IAsyncDisposable
     public Task<EngineResult> AnalyseAsync(Position position, int movetimeMs, int multiPv = 1, CancellationToken ct = default) =>
         SearchAsync(position, $"movetime {Math.Max(10, movetimeMs)}", multiPv, 20, ct);
 
+    /// <summary>Searches a position to a fixed depth: the same answer however busy the computer is.</summary>
+    public Task<EngineResult> AnalyseToDepthAsync(Position position, int depth, int multiPv = 1, CancellationToken ct = default) =>
+        SearchAsync(position, $"depth {Math.Max(1, depth)}", multiPv, 20, ct);
+
     /// <summary>
     /// The move Stockfish plays at a given strength: its Skill Level (0–20) with a depth and time limit.
     /// Null when there is no legal move.
