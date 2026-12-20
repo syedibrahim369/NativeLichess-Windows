@@ -55,6 +55,15 @@
                         <TextBlock Text="PGN" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="BestMoveButton" ToolTipService.ToolTip="Play the engine's best move (Ctrl+Enter)" Click="OnPlayBestMove" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE768;" FontSize="14" />
+                        <TextBlock Text="Best move" />
+                    </StackPanel>
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="Enter" />
+                    </Button.KeyboardAccelerators>
+                </Button>
                 <Button x:Name="MoreButton" ToolTipService.ToolTip="More">
                     <FontIcon Glyph="&#xE712;" FontSize="16" />
                     <Button.Flyout>

@@ -46,6 +46,8 @@ public sealed partial class MoveInputBox : TextBox
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != VirtualKey.Enter) return;
+        // Ctrl+Enter belongs to the page (Play best move on the analysis board).
+        if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
         e.Handled = true;
         if (PositionSource?.Invoke() is not Position position) return;
         string text = Text;

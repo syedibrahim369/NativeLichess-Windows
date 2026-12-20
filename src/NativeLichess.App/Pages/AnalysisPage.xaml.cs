@@ -179,6 +179,7 @@ public sealed partial class AnalysisPage : Page
         CancelEvalFetch();
         var position = Current;
         EvalSource.Text = UseLocalEngine ? _live?.EngineName ?? "Stockfish" : "Cloud analysis";
+        SetBestMove(null);
 
         if (EngineLocked)
         {
@@ -283,6 +284,7 @@ public sealed partial class AnalysisPage : Page
 
         var best = eval.Pvs[0];
         SetBar(best.WhiteShare);
+        SetBestMove(best.UciMoves.Length > 0 ? position.ParseUci(best.UciMoves[0]) : null);
         string nodes = eval.Knodes is long k ? $" · {FormatNodes(k)} nodes" : "";
         ShowEvalSummary(best.Label, eval.Depth is int d ? $"Depth {d}{nodes}" : "Lichess cloud");
 
@@ -420,11 +422,32 @@ public sealed partial class AnalysisPage : Page
         if (analysis.Top is EngineLine top)
         {
             SetBar(top.Score.WhiteWin / 100);
+            SetBestMove(top.Pv.Count > 0 ? position.ParseUci(top.Pv[0]) : null);
             string depth = analysis.Finished || analysis.TargetDepth is not int target ? $"Depth {top.Depth}" : $"Depth {top.Depth}/{target}";
             ShowEvalSummary(top.Score.Label, depth);
         }
         _cloudArrows = arrows; ApplyArrows();
         if (analysis.Finished) _liveTimer.Stop();
+    }
+
+    // ------------------------------------------------------------------ play best move
+
+    private Move? _bestMove;
+    private string? _bestMoveFen;
+
+    /// <summary>Remembers the engine's (or the cloud's) best move for the position on the board.</summary>
+    private void SetBestMove(Move? move)
+    {
+        _bestMove = move;
+        _bestMoveFen = move is null ? null : Current.ToFen();
+        BestMoveButton.IsEnabled = move is not null && !EngineLocked;
+    }
+
+    private void OnPlayBestMove(object sender, RoutedEventArgs e)
+    {
+        // Only for the position it was found in, and never while engine help is locked.
+        if (EngineLocked || _bestMove is not Move move || _bestMoveFen != Current.ToFen()) return;
+        OnMovePlayed(this, move);
     }
 
     // ------------------------------------------------------------------ game review
