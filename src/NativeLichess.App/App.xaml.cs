@@ -1,4 +1,8 @@
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
+using NativeLichess.Lichess.Files;
+using IFileActivatedEventArgs = Windows.ApplicationModel.Activation.IFileActivatedEventArgs;
+using ILaunchActivatedEventArgs = Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs;
 
 namespace NativeLichess;
 
@@ -43,5 +47,26 @@ public partial class App : Application
         _window.Activate();
         Services.PlayService.Current.Initialize();
         _ = Services.AccountService.Current.RestoreAsync();
+
+        // "NativeLichess.exe game.pgn": Explorer opening a file, or a file dropped on the app's icon.
+        if (LaunchArguments.FilePath(Environment.GetCommandLineArgs().Skip(1)) is string path) window.OpenPgnFile(path);
+        window.AfterFirstShown(Services.FileAssociations.OfferOnFirstLaunchAsync);
+    }
+
+    /// <summary>A second launch handed its activation to this, the running copy (see Program).</summary>
+    internal static void OnRedirected(AppActivationArguments activation)
+    {
+        string? path = activation.Data switch
+        {
+            IFileActivatedEventArgs file => file.Files.Count > 0 ? file.Files[0].Path : null,
+            ILaunchActivatedEventArgs launch => LaunchArguments.FilePath(launch.Arguments ?? ""),
+            _ => null,
+        };
+        var window = MainWindow;
+        window?.DispatcherQueue.TryEnqueue(() =>
+        {
+            window.BringToFront();
+            if (path is not null) window.OpenPgnFile(path);
+        });
     }
 }

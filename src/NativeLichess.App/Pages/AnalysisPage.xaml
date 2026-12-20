@@ -6,7 +6,7 @@
     xmlns:board="using:NativeLichess.Board"
     xmlns:controls="using:NativeLichess.Controls">
 
-    <Grid Padding="24,16,24,24" ColumnSpacing="24">
+    <Grid Padding="24,16,24,24" ColumnSpacing="24" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" Background="Transparent">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="340" />

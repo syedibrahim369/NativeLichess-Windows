@@ -51,7 +51,7 @@ public sealed partial class MainWindow : Window
 
     // ------------------------------------------------------------------ navigation from pages
 
-    private Pages.AnalysisRequest? _pendingAnalysis;
+    private object? _pendingAnalysis; // an AnalysisRequest or a PgnFileRequest
 
     /// <summary>Shows a live game in the Play section.</summary>
     public void OpenGame(string gameId)
@@ -151,7 +151,45 @@ public sealed partial class MainWindow : Window
         else Nav.SelectedItem = AnalysisItem;
     }
 
-    private Pages.AnalysisRequest? TakePendingAnalysis()
+    /// <summary>Opens a PGN file on the Analysis board (from Explorer, the command line or a second launch).</summary>
+    public void OpenPgnFile(string path)
+    {
+        if (ContentFrame.Content is AnalysisPage page)
+        {
+            _ = page.OpenPgnFileAsync(path);
+            return;
+        }
+        _pendingAnalysis = new Pages.PgnFileRequest(path);
+        if (ReferenceEquals(Nav.SelectedItem, AnalysisItem)) NavigateTo(typeof(AnalysisPage), TakePendingAnalysis());
+        else Nav.SelectedItem = AnalysisItem;
+    }
+
+    /// <summary>Brings the window forward (restoring it if minimized), for a file sent by a second launch.</summary>
+    public void BringToFront()
+    {
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
+            presenter.Restore();
+        Activate();
+    }
+
+    /// <summary>Runs <paramref name="action"/> once the window's content has loaded (dialogs need it).</summary>
+    public void AfterFirstShown(Func<XamlRoot, Task> action)
+    {
+        if (Content is not FrameworkElement root) return;
+        if (root.IsLoaded && root.XamlRoot is XamlRoot loaded)
+        {
+            _ = action(loaded);
+            return;
+        }
+        void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            root.Loaded -= OnLoaded;
+            if (root.XamlRoot is XamlRoot xamlRoot) _ = action(xamlRoot);
+        }
+        root.Loaded += OnLoaded;
+    }
+
+    private object? TakePendingAnalysis()
     {
         var request = _pendingAnalysis;
         _pendingAnalysis = null;

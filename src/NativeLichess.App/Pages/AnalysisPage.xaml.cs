@@ -63,6 +63,11 @@ public sealed partial class AnalysisPage : Page
     protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        if (e.Parameter is PgnFileRequest file)
+        {
+            _ = OpenPgnFileAsync(file.Path);
+            return;
+        }
         if (e.Parameter is not AnalysisRequest request) return;
         CancelReview();
         _review = null;
@@ -781,8 +786,8 @@ public sealed partial class AnalysisPage : Page
         try
         {
             Game game;
-            if (!text.Contains('[') && !text.Contains('.') && Position.TryFromFen(text, out var position))
-                game = new Game(position!);
+            if (NativeLichess.Lichess.Files.BoardImport.Fen(text) is Position position)
+                game = new Game(position);
             else
                 game = Pgn.Parse(text);
 
@@ -819,3 +824,6 @@ public sealed partial class AnalysisPage : Page
 /// <summary>A game to open on the Analysis board.</summary>
 /// <param name="Review">Start Game Review straight away.</param>
 public sealed record AnalysisRequest(Game Game, ChessColor Orientation, string? Title, bool AtEnd, bool Review = false);
+
+/// <summary>A PGN file to open on the Analysis board.</summary>
+public sealed record PgnFileRequest(string Path);

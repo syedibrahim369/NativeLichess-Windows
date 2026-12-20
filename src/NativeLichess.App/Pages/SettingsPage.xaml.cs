@@ -7,6 +7,7 @@ using System.ComponentModel;
 using NativeLichess.Chess;
 using NativeLichess.Lichess;
 using NativeLichess.Lichess.Engine;
+using NativeLichess.Lichess.Files;
 using NativeLichess.Lichess.OAuth;
 using NativeLichess.Services;
 
@@ -56,6 +57,7 @@ public sealed partial class SettingsPage : Page
         Bind(MaterialSwitch, () => _settings.ShowMaterial, v => _settings.ShowMaterial = v);
         Bind(NotificationsSwitch, () => _settings.Notifications, v => _settings.Notifications = v);
         InitEngineSettings();
+        UpdatePgnStatus();
 
         Loaded += (_, _) =>
         {
@@ -250,4 +252,42 @@ public sealed partial class SettingsPage : Page
         if (_fillingEngine || EngineThreadsBox.SelectedItem is not ComboBoxItem { Tag: int threads }) return;
         // The default is stored as 0, so it follows the computer if the settings move to another one.
         _settings.EngineThreads = threads == EngineSettings.DefaultThreads(Environment.ProcessorCount) ? 0 : threads;
+    }
+
+    // ------------------------------------------------------------------ files
+
+    private void UpdatePgnStatus()
+    {
+        var state = FileAssociations.Pgn.State;
+        PgnStatus.Text = FileAssociations.Describe();
+        PgnRegisterButton.Visibility = state == PgnAssociationState.Ours ? Visibility.Collapsed : Visibility.Visible;
+        PgnUnregisterButton.Visibility = state is PgnAssociationState.Ours or PgnAssociationState.UserChoiceElsewhere ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnRegisterPgn(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await FileAssociations.AskAndRegisterAsync(XamlRoot);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            PgnStatus.Text = "Couldn't change it: " + ex.Message;
+            return;
+        }
+        UpdatePgnStatus();
+    }
+
+    private void OnUnregisterPgn(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            FileAssociations.Pgn.Unregister();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            PgnStatus.Text = "Couldn't change it: " + ex.Message;
+            return;
+        }
+        UpdatePgnStatus();
     }}

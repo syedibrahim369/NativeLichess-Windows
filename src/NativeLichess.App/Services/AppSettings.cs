@@ -70,6 +70,7 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     // Updates
     public bool CheckForUpdates { get; set => Set(ref field, value); } = true;
+    public bool PgnAssociationAsked { get; set => Set(ref field, value); }   // asked once whether to open .pgn files
     public long LastUpdateCheck { get; set => Set(ref field, value); }   // Unix seconds
 
     // Stockfish on this PC

@@ -135,6 +135,19 @@
                                    Text="Game Review has its own speed setting, on the Review tab of the analysis board." />
                     </StackPanel>
                 </Border>
+                <TextBlock Text="Files" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel Spacing="10">
+                        <TextBlock x:Name="PgnStatus" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button x:Name="PgnRegisterButton" Content="Open .pgn files with NativeLichess" Click="OnRegisterPgn" />
+                            <Button x:Name="PgnUnregisterButton" Content="Stop opening .pgn files" Click="OnUnregisterPgn" />
+                        </StackPanel>
+                        <TextBlock TextWrapping="Wrap" Opacity="0.65" Style="{StaticResource CaptionTextBlockStyle}"
+                                   Text="Only for you on this PC; no administrator rights needed. You can also drop a .pgn file, or PGN or FEN text, onto the analysis board." />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel Spacing="10">
