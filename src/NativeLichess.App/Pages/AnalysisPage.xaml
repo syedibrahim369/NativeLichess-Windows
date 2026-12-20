@@ -95,11 +95,11 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="EvalText" Text="–" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="64" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="Cloud analysis" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock x:Name="EvalSource" Text="Cloud analysis" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="EvalDetail" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.65" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <ToggleSwitch x:Name="EvalToggle" Grid.Column="2" OnContent="" OffContent="" MinWidth="0"
-                                      ToolTipService.ToolTip="Show Lichess cloud evaluation" Toggled="OnEvalToggled" />
+                                      ToolTipService.ToolTip="Show engine analysis" Toggled="OnEvalToggled" />
                     </Grid>
                     <StackPanel x:Name="PvList" Spacing="1" />
                 </StackPanel>

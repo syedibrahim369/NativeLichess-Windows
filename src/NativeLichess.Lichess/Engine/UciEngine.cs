@@ -136,7 +136,42 @@ public sealed class UciEngine : IAsyncDisposable
     public async Task<string?> BestMoveAsync(Position position, int skill, int depth, int movetimeMs, CancellationToken ct = default) =>
         (await SearchAsync(position, $"depth {Math.Max(1, depth)} movetime {Math.Max(10, movetimeMs)}", 1, skill, ct).ConfigureAwait(false)).BestMove;
 
-    private async Task<EngineResult> SearchAsync(Position position, string go, int multiPv, int skill, CancellationToken ct)
+    /// <summary>
+    /// Streams a search: <paramref name="onUpdate"/> gets the current lines (best first) each time the engine
+    /// reports one. Searches to <paramref name="depth"/>, or until cancelled when it is null ("go infinite").
+    /// Cancelling sends "stop" and waits for "bestmove", so the next search starts clean; it returns what was
+    /// found instead of throwing. One search runs at a time: a new one waits for the previous one to stop.
+    /// </summary>
+    public async Task<EngineResult> StreamAsync(Position position, int? depth, int multiPv, Action<EngineResult> onUpdate, CancellationToken ct = default)
+    {
+        string go = depth is int d ? $"depth {Math.Max(1, d)}" : "infinite";
+        try
+        {
+            return await SearchAsync(position, go, Math.Clamp(multiPv, 1, 500), 20, ct, onUpdate).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return new EngineResult(null, []); // cancelled before it started
+        }
+    }
+
+    /// <summary>Sets the number of search threads (between searches).</summary>
+    public async Task SetThreadsAsync(int threads, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            Send($"setoption name Threads value {Math.Max(1, threads)}");
+            await ReadyAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<EngineResult> SearchAsync(Position position, string go, int multiPv, int skill, CancellationToken ct,
+        Action<EngineResult>? onUpdate = null)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -179,17 +214,18 @@ public sealed class UciEngine : IAsyncDisposable
                 else if (ParseInfo(line, position.SideToMove) is EngineLine info && info.Rank <= multiPv)
                 {
                     lines[info.Rank] = info;
+                    if (onUpdate is not null && !stopped)
+                        onUpdate(new EngineResult(lines.TryGetValue(1, out var top) ? top.Pv[0] : null, lines.Values.ToList()));
                 }
             }
-            if (stopped || ct.IsCancellationRequested) throw new OperationCanceledException(ct);
-            return new EngineResult(best, lines.Values.ToList());
+            if (onUpdate is null && (stopped || ct.IsCancellationRequested)) throw new OperationCanceledException(ct);
+            return new EngineResult(best ?? (lines.TryGetValue(1, out var first) ? first.Pv[0] : null), lines.Values.ToList());
         }
         finally
         {
             _gate.Release();
         }
     }
-
     /// <summary>Parses an "info … score … pv …" line; null for other info lines.</summary>
     public static EngineLine? ParseInfo(string line, Color sideToMove)
     {

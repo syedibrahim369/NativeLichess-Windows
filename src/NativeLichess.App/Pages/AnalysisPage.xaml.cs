@@ -39,10 +39,12 @@ public sealed partial class AnalysisPage : Page
         Unloaded += (_, _) =>
         {
             CancelEvalFetch();
+            StopLive();
             _explorerFetch?.Cancel();
             PlayService.Current.PropertyChanged -= OnPlayChanged;
         };
         EvalToggle.IsOn = AppSettings.Current.CloudEval;
+        _liveTimer.Tick += (_, _) => RenderLive();
         Tabs.Items = ["Moves", "Explorer", "Review"];
         Tabs.SelectedIndex = 0;
         Tabs.SelectionChanged += (_, _) => ShowTab();
@@ -168,14 +170,19 @@ public sealed partial class AnalysisPage : Page
 
     private bool WhiteAtBottom => Board.Orientation == ChessColor.White;
 
-    /// <summary>Shows the cloud evaluation of the current position, from the cache or from Lichess.</summary>
+    /// <summary>
+    /// Shows the evaluation of the current position: live Stockfish when it's installed, otherwise the Lichess
+    /// cloud evaluation (from the cache or from Lichess).
+    /// </summary>
     private void UpdateEval()
     {
         CancelEvalFetch();
         var position = Current;
+        EvalSource.Text = UseLocalEngine ? _live?.EngineName ?? "Stockfish" : "Cloud analysis";
 
         if (EngineLocked)
         {
+            StopLive();
             _cloudArrows = []; ApplyArrows();
             ShowEvalSummary("–", "Off while you're playing a game against a person.");
             PvList.Children.Clear();
@@ -184,6 +191,7 @@ public sealed partial class AnalysisPage : Page
 
         if (!AppSettings.Current.CloudEval)
         {
+            StopLive();
             _cloudArrows = []; ApplyArrows();
             ShowEvalSummary("–", "Off");
             PvList.Children.Clear();
@@ -192,6 +200,7 @@ public sealed partial class AnalysisPage : Page
 
         if (position.IsCheckmate || position.IsStalemate || position.IsInsufficientMaterial)
         {
+            StopLive();
             _cloudArrows = []; ApplyArrows();
             PvList.Children.Clear();
             bool mate = position.IsCheckmate;
@@ -200,6 +209,22 @@ public sealed partial class AnalysisPage : Page
             ShowEvalSummary(mate ? (whiteWon ? "1-0" : "0-1") : "½-½", "Game over");
             return;
         }
+
+        if (UseLocalEngine)
+        {
+            if (_reviewRun is not null)
+            {
+                // Game Review has the engine's attention; its evaluation shows on the bar.
+                StopLive();
+                _cloudArrows = []; ApplyArrows();
+                PvList.Children.Clear();
+                ShowEvalSummary("…", "Paused while Game Review runs");
+                return;
+            }
+            StartLive(position);
+            return;
+        }
+        StopLive();
 
         string fen = position.ToFen();
         if (_evalCache.TryGetValue(fen, out var cached))
@@ -267,20 +292,20 @@ public sealed partial class AnalysisPage : Page
             var first = pv.UciMoves.Length > 0 ? position.ParseUci(pv.UciMoves[0]) : null;
             if (first is not Move move) continue;
             if (arrows.Count < 2) arrows.Add((move.From, move.To));
-            PvList.Children.Add(PvRow(pv, position, move));
+            PvList.Children.Add(PvRow(pv.Label, pv.UciMoves, position, move));
         }
         _cloudArrows = arrows; ApplyArrows();
     }
 
-    private Button PvRow(CloudPv pv, Position position, Move first)
+    private Button PvRow(string label, IReadOnlyList<string> uciMoves, Position position, Move first)
     {
         var grid = new Grid { ColumnSpacing = 10 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(new TextBlock { Text = pv.Label, FontWeight = Microsoft.UI.Text.FontWeights.Bold });
+        grid.Children.Add(new TextBlock { Text = label, FontWeight = Microsoft.UI.Text.FontWeights.Bold });
         var line = new TextBlock
         {
-            Text = position.SanLine(pv.UciMoves, limit: 12),
+            Text = position.SanLine(uciMoves, limit: 12),
             Opacity = 0.75,
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextWrapping = TextWrapping.NoWrap,
@@ -297,7 +322,7 @@ public sealed partial class AnalysisPage : Page
             Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
         };
-        ToolTipService.SetToolTip(button, position.SanLine(pv.UciMoves) + "\n\nClick to play the first move.");
+        ToolTipService.SetToolTip(button, position.SanLine(uciMoves) + "\n\nClick to play the first move.");
         button.Click += (_, _) => OnMovePlayed(this, first);
         return button;
     }
@@ -315,8 +340,90 @@ public sealed partial class AnalysisPage : Page
     private void OnEvalToggled(object sender, RoutedEventArgs e)
     {
         AppSettings.Current.CloudEval = EvalToggle.IsOn;
+        _engineFailed = false; // turning it back on tries Stockfish again
         UpdateEvalVisibility();
         UpdateEval();
+    }
+
+    // ------------------------------------------------------------------ live Stockfish
+
+    private LiveAnalyser? _live;
+    private readonly DispatcherTimer _liveTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private string? _liveFen;
+    private LiveAnalysisOptions? _liveOptions;
+    private long _shownVersion = -1;
+    private bool _engineFailed;
+
+    /// <summary>Live analysis uses Stockfish when it's installed (and hasn't failed); otherwise the cloud.</summary>
+    private bool UseLocalEngine => EngineInstalled && !_engineFailed;
+
+    /// <summary>The options live analysis searches with.</summary>
+    private static LiveAnalysisOptions LiveOptions() => new(Lines: 3, Depth: 24, Threads: Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
+
+    /// <summary>Analyses the position, unless that search is already running (or done) with the same options.</summary>
+    private void StartLive(Position position)
+    {
+        string fen = position.ToFen();
+        var options = LiveOptions();
+        _live ??= new LiveAnalyser(UciEngine.DefaultPath);
+        _shownVersion = -1;
+        if (fen == _liveFen && options == _liveOptions && _live.IsSearching)
+        {
+            RenderLive(); // same search: just redraw (after a flip, say)
+            _liveTimer.Start();
+            return;
+        }
+        _liveFen = fen;
+        _liveOptions = options;
+        // Keep the bar where it is until the first lines come in, so stepping through moves doesn't make it jump.
+        _cloudArrows = []; ApplyArrows();
+        PvList.Children.Clear();
+        ShowEvalSummary("…", "Stockfish is thinking…");
+        _live.Analyse(position, options);
+        _liveTimer.Start();
+    }
+
+    private void StopLive()
+    {
+        _liveTimer.Stop();
+        _live?.Stop();
+        _liveFen = null;
+    }
+
+    /// <summary>Shows the newest engine lines, a few times a second while the search runs.</summary>
+    private void RenderLive()
+    {
+        if (_live is null) return;
+        if (_live.Error is string error)
+        {
+            _engineFailed = true;
+            StopLive();
+            Show("Stockfish couldn't run (" + error + "). Showing Lichess cloud analysis instead.", InfoBarSeverity.Warning);
+            UpdateEval();
+            return;
+        }
+        var analysis = _live.Latest;
+        var position = Current;
+        if (analysis is null || analysis.Fen != _liveFen || analysis.Fen != position.ToFen() || analysis.Version == _shownVersion) return;
+        _shownVersion = analysis.Version;
+        if (_live.EngineName is string name) EvalSource.Text = name;
+
+        PvList.Children.Clear();
+        var arrows = new List<(int From, int To)>();
+        foreach (var line in analysis.Result.Lines)
+        {
+            if (line.Pv.Count == 0 || position.ParseUci(line.Pv[0]) is not Move move) continue;
+            if (arrows.Count < 2) arrows.Add((move.From, move.To));
+            PvList.Children.Add(PvRow(line.Score.Label, line.Pv, position, move));
+        }
+        if (analysis.Top is EngineLine top)
+        {
+            SetBar(top.Score.WhiteWin / 100);
+            string depth = analysis.Finished || analysis.TargetDepth is not int target ? $"Depth {top.Depth}" : $"Depth {top.Depth}/{target}";
+            ShowEvalSummary(top.Score.Label, depth);
+        }
+        _cloudArrows = arrows; ApplyArrows();
+        if (analysis.Finished) _liveTimer.Stop();
     }
 
     // ------------------------------------------------------------------ game review
@@ -369,6 +476,7 @@ public sealed partial class AnalysisPage : Page
     {
         CancelReview();
         UpdateReview();
+        UpdateEval();
     }
 
     private void CancelReview()
@@ -389,6 +497,7 @@ public sealed partial class AnalysisPage : Page
         var run = new CancellationTokenSource();
         _review = review;
         _reviewRun = run;
+        UpdateEval(); // pauses live analysis
         int movetime = ReviewMoveTimes[Math.Clamp(AppSettings.Current.ReviewDepth, 0, 2)];
         UpdateReview();
         try
@@ -420,6 +529,7 @@ public sealed partial class AnalysisPage : Page
                 _reviewRun = null;
                 if (!review.IsComplete && review.Analysed == 0) _review = null; // cancelled before anything came in
                 UpdateReview();
+                UpdateEval(); // resumes live analysis
             }
             run.Dispose();
         }
