@@ -113,6 +113,27 @@
                     </StackPanel>
                 </Border>
 
+                <TextBlock Text="Engine" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="EngineIntro" TextWrapping="Wrap" Opacity="0.8" />
+                        <Grid ColumnSpacing="16" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="EngineLinesBox" Header="Lines" MinWidth="120" SelectionChanged="OnEngineLinesChanged"
+                                      ToolTipService.ToolTip="How many of the best moves to show" />
+                            <ComboBox x:Name="EngineDepthBox" Grid.Column="1" Header="Depth" MinWidth="140" SelectionChanged="OnEngineDepthChanged"
+                                      ToolTipService.ToolTip="How deep to search each position. Unlimited keeps searching until you move on." />
+                            <ComboBox x:Name="EngineThreadsBox" Grid.Column="2" Header="Threads" MinWidth="140" SelectionChanged="OnEngineThreadsChanged"
+                                      ToolTipService.ToolTip="How many processor cores Stockfish may use" />
+                        </Grid>
+                        <TextBlock TextWrapping="Wrap" Opacity="0.65" Style="{StaticResource CaptionTextBlockStyle}"
+                                   Text="Game Review has its own speed setting, on the Review tab of the analysis board." />
+                    </StackPanel>
+                </Border>
                 <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel Spacing="10">

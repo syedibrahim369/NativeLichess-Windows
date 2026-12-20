@@ -38,6 +38,11 @@ public sealed class AppSettings : INotifyPropertyChanged
     // Analysis
     public bool CloudEval { get; set => Set(ref field, value); } = true;
 
+    // Live engine analysis (see EngineSettings): lines 1–5, depth (0 = unlimited), threads (0 = half the cores, at most 8)
+    public int EngineLines { get; set => Set(ref field, value); } = NativeLichess.Lichess.Engine.EngineSettings.DefaultLines;
+    public int EngineDepth { get; set => Set(ref field, value); } = NativeLichess.Lichess.Engine.EngineSettings.DefaultDepth;
+    public int EngineThreads { get; set => Set(ref field, value); }
+
     // Puzzles
     public string PuzzleTheme { get; set => Set(ref field, value); } = "mix";
     public string PuzzleDifficulty { get; set => Set(ref field, value); } = "normal";

@@ -6,6 +6,7 @@ using NativeLichess.Board;
 using System.ComponentModel;
 using NativeLichess.Chess;
 using NativeLichess.Lichess;
+using NativeLichess.Lichess.Engine;
 using NativeLichess.Lichess.OAuth;
 using NativeLichess.Services;
 
@@ -53,6 +54,7 @@ public sealed partial class SettingsPage : Page
         Bind(PremovesSwitch, () => _settings.Premoves, v => _settings.Premoves = v);
         Bind(ConfirmMovesSwitch, () => _settings.ConfirmMoves, v => _settings.ConfirmMoves = v);
         Bind(NotificationsSwitch, () => _settings.Notifications, v => _settings.Notifications = v);
+        InitEngineSettings();
 
         Loaded += (_, _) =>
         {
@@ -200,4 +202,51 @@ public sealed partial class SettingsPage : Page
     {
         if (PieceSetBox.SelectedItem is ComboBoxItem { Tag: string id }) _settings.PieceSet = id;
     }
-}
+
+    // ------------------------------------------------------------------ engine
+
+    private bool _fillingEngine;
+
+    private void InitEngineSettings()
+    {
+        _fillingEngine = true;
+        int processors = Environment.ProcessorCount;
+        var options = EngineSettings.Options(_settings.EngineLines, _settings.EngineDepth, _settings.EngineThreads, processors);
+        EngineIntro.Text = File.Exists(UciEngine.DefaultPath)
+            ? "The analysis board evaluates each position live with Stockfish on this PC."
+            : "Stockfish isn't installed with this copy of the app, so the analysis board uses Lichess cloud evaluation and these settings don't apply.";
+
+        for (int lines = EngineSettings.MinLines; lines <= EngineSettings.MaxLines; lines++)
+            EngineLinesBox.Items.Add(new ComboBoxItem { Content = lines == 1 ? "1 line" : $"{lines} lines", Tag = lines });
+        EngineLinesBox.SelectedIndex = options.Lines - EngineSettings.MinLines;
+
+        foreach (int depth in EngineSettings.DepthChoices)
+        {
+            EngineDepthBox.Items.Add(new ComboBoxItem { Content = EngineSettings.DepthLabel(depth), Tag = depth });
+            if (depth == (options.Depth ?? EngineSettings.Unlimited)) EngineDepthBox.SelectedIndex = EngineDepthBox.Items.Count - 1;
+        }
+        if (EngineDepthBox.SelectedIndex < 0) EngineDepthBox.SelectedIndex = EngineSettings.DepthChoices.ToList().IndexOf(EngineSettings.DefaultDepth);
+
+        int defaultThreads = EngineSettings.DefaultThreads(processors);
+        for (int threads = 1; threads <= processors; threads++)
+            EngineThreadsBox.Items.Add(new ComboBoxItem { Content = threads == defaultThreads ? $"{threads} (default)" : $"{threads}", Tag = threads });
+        EngineThreadsBox.SelectedIndex = options.Threads - 1;
+        _fillingEngine = false;
+    }
+
+    private void OnEngineLinesChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_fillingEngine && EngineLinesBox.SelectedItem is ComboBoxItem { Tag: int lines }) _settings.EngineLines = lines;
+    }
+
+    private void OnEngineDepthChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_fillingEngine && EngineDepthBox.SelectedItem is ComboBoxItem { Tag: int depth }) _settings.EngineDepth = depth;
+    }
+
+    private void OnEngineThreadsChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_fillingEngine || EngineThreadsBox.SelectedItem is not ComboBoxItem { Tag: int threads }) return;
+        // The default is stored as 0, so it follows the computer if the settings move to another one.
+        _settings.EngineThreads = threads == EngineSettings.DefaultThreads(Environment.ProcessorCount) ? 0 : threads;
+    }}

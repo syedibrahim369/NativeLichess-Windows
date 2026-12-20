@@ -358,7 +358,8 @@ public sealed partial class AnalysisPage : Page
     private bool UseLocalEngine => EngineInstalled && !_engineFailed;
 
     /// <summary>The options live analysis searches with.</summary>
-    private static LiveAnalysisOptions LiveOptions() => new(Lines: 3, Depth: 24, Threads: Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
+    private static LiveAnalysisOptions LiveOptions() =>
+        EngineSettings.Options(AppSettings.Current.EngineLines, AppSettings.Current.EngineDepth, AppSettings.Current.EngineThreads, Environment.ProcessorCount);
 
     /// <summary>Analyses the position, unless that search is already running (or done) with the same options.</summary>
     private void StartLive(Position position)
