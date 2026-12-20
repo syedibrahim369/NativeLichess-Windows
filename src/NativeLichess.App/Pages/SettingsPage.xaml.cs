@@ -53,6 +53,7 @@ public sealed partial class SettingsPage : Page
         Bind(AutoQueenSwitch, () => _settings.AutoQueen, v => _settings.AutoQueen = v);
         Bind(PremovesSwitch, () => _settings.Premoves, v => _settings.Premoves = v);
         Bind(ConfirmMovesSwitch, () => _settings.ConfirmMoves, v => _settings.ConfirmMoves = v);
+        Bind(MaterialSwitch, () => _settings.ShowMaterial, v => _settings.ShowMaterial = v);
         Bind(NotificationsSwitch, () => _settings.Notifications, v => _settings.Notifications = v);
         InitEngineSettings();
 

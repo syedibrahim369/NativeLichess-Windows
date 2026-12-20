@@ -183,6 +183,8 @@ public sealed partial class TvPage : Page
         Board.SetPosition(_state.Position, _state.LastMove, animate);
         TopBar.SetPlayer(_state.Player(Orientation.Opposite()), Orientation.Opposite());
         BottomBar.SetPlayer(_state.Player(Orientation), Orientation);
+        TopBar.SetMaterial(_state.Position, Orientation.Opposite());
+        BottomBar.SetMaterial(_state.Position, Orientation);
         OpenButton.IsEnabled = _state.GameId is not null;
         AnalyzeButton.IsEnabled = _state.GameId is not null;
         UpdateClocks();

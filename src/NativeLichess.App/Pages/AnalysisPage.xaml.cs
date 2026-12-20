@@ -113,16 +113,38 @@ public sealed partial class AnalysisPage : Page
     private void LayoutBoard()
     {
         double barSpace = EvalBar.Visibility == Visibility.Visible ? EvalBar.Width + 10 : 0;
-        double size = Math.Max(160, Math.Floor(Math.Min(BoardHost.ActualWidth - barSpace, BoardHost.ActualHeight)));
+        double players = 2 * 44 + 2 * 6;
+        double size = Math.Max(160, Math.Floor(Math.Min(BoardHost.ActualWidth - barSpace, BoardHost.ActualHeight - players)));
         Board.Width = size;
         Board.Height = size;
         EvalBar.Height = size;
+        TopBar.Width = size;
+        BottomBar.Width = size;
     }
 
     private void FlipBoard()
     {
         Board.Flip();
+        UpdatePlayers();
         UpdateEval();
+    }
+
+    /// <summary>The players from the PGN headers (or just "White" and "Black"), with the material on the board.</summary>
+    private void UpdatePlayers()
+    {
+        var bottom = Board.Orientation;
+        TopBar.SetPlayer(PlayerFromHeaders(bottom.Opposite()), bottom.Opposite());
+        BottomBar.SetPlayer(PlayerFromHeaders(bottom), bottom);
+        TopBar.SetMaterial(Current, bottom.Opposite());
+        BottomBar.SetMaterial(Current, bottom);
+    }
+
+    private BoardPlayer PlayerFromHeaders(ChessColor color)
+    {
+        string side = color == ChessColor.White ? "White" : "Black";
+        string? Header(string key) => _game.Headers.TryGetValue(key, out var v) && v is { Length: > 0 } && v != "?" && v != "-" ? v : null;
+        int? rating = int.TryParse(Header(side + "Elo"), out int r) ? r : null;
+        return new BoardPlayer(null, Header(side) ?? side, Header(side + "Title"), rating, null, null);
     }
 
     private void OnMovePlayed(object? sender, Move move)
@@ -154,6 +176,7 @@ public sealed partial class AnalysisPage : Page
         var position = Current;
         Board.SetPosition(position, LastMove, animate);
         Board.Movable = position.SideToMove;
+        UpdatePlayers();
         StatusText.Text = StatusFor(position);
         UpdateEval();
         UpdateReview(); // also shows the moves

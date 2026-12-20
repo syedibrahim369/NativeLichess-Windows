@@ -34,6 +34,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     public bool Premoves { get; set => Set(ref field, value); } = true;
     public bool ConfirmMoves { get; set => Set(ref field, value); }
     public bool Notifications { get; set => Set(ref field, value); } = true;
+    public bool ShowMaterial { get; set => Set(ref field, value); } = true;   // captured pieces and +N on the player bars
 
     // Analysis
     public bool CloudEval { get; set => Set(ref field, value); } = true;

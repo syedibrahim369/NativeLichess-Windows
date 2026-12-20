@@ -14,8 +14,12 @@
 
         <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Top" HorizontalAlignment="Center">
-                <board:EvalBar x:Name="EvalBar" Width="18" />
-                <board:ChessBoard x:Name="Board" />
+                <board:EvalBar x:Name="EvalBar" Width="18" VerticalAlignment="Top" Margin="0,50,0,0" />
+                <StackPanel Spacing="6">
+                    <controls:PlayerBar x:Name="TopBar" />
+                    <board:ChessBoard x:Name="Board" />
+                    <controls:PlayerBar x:Name="BottomBar" />
+                </StackPanel>
             </StackPanel>
         </Grid>
 

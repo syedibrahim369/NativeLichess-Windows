@@ -244,6 +244,8 @@ public sealed partial class GamePage : Page
         }
 
         Board.SetPosition(position, last, animate);
+        TopBar.SetMaterial(position, Orientation.Opposite());
+        BottomBar.SetMaterial(position, Orientation);
         bool live = ViewingLive && _pending is null;
         Board.Movable = live && _state.IsMyTurn ? _state.MyColor : null;
         Board.PremoveColor = live && _state.IsPlayer && !_state.IsOver ? _state.MyColor : null;

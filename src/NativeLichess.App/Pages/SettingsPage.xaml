@@ -109,6 +109,7 @@
                         <ToggleSwitch x:Name="AutoQueenSwitch" Header="Always promote to a queen" />
                         <ToggleSwitch x:Name="PremovesSwitch" Header="Premoves" />
                         <ToggleSwitch x:Name="ConfirmMovesSwitch" Header="Confirm each move in live games" />
+                        <ToggleSwitch x:Name="MaterialSwitch" Header="Show captured pieces and material next to the players" />
                         <ToggleSwitch x:Name="NotificationsSwitch" Header="Desktop notifications for challenges" />
                     </StackPanel>
                 </Border>

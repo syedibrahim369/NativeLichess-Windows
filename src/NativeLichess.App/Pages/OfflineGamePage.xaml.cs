@@ -282,6 +282,8 @@ public sealed partial class OfflineGamePage : Page
     {
         var position = Game.Positions[DisplayedPly];
         Board.SetPosition(position, DisplayedPly > 0 ? Game.Moves[DisplayedPly - 1] : null, animate);
+        TopBar.SetMaterial(position, Orientation.Opposite());
+        BottomBar.SetMaterial(position, Orientation);
         bool live = _viewPly is null;
         Board.Movable = live && _game.IsPlayersTurn && !_thinking ? _game.PlayerColor : null;
         Board.PremoveColor = live && !_game.IsOver && AppSettings.Current.Premoves ? _game.PlayerColor : null;
