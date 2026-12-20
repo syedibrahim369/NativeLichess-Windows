@@ -1,3 +1,5 @@
+<img src="src/NativeLichess.App/Assets/AppIcon.png" width="128" alt="NativeLichess icon: an ivory king on a chessboard">
+
 # NativeLichess for Windows
 
 A fully native Windows client for [Lichess](https://lichess.org), built with WinUI 3 and C# on .NET 10.
@@ -45,7 +47,7 @@ check looks for the latest release here.
 | `src/NativeLichess.Lichess` | Lichess API client, Stockfish (UCI), game review, training and other UI-free logic |
 | `src/NativeLichess.App` | WinUI 3 app |
 | `tests/NativeLichess.Chess.Tests` | Tests, including perft and Stockfish checks |
-| `scripts` | Getting Stockfish, publishing a release |
+| `scripts` | Getting Stockfish, publishing a release, drawing the app icon (`dotnet run --project scripts/AppIcon`) |
 
 ## License
 

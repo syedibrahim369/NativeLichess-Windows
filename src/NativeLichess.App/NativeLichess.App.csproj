@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,6 +8,7 @@
     <AssemblyName>NativeLichess</AssemblyName>
     <Product>NativeLichess</Product>
     <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <Copyright>GPLv3</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -32,6 +33,8 @@
   <ItemGroup>
     <!-- SVG piece sets from lila (licences in Assets/Pieces/README.md), read from the app folder at runtime. -->
     <Content Include="Assets\Pieces\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The app icon, drawn by scripts/AppIcon. -->
+    <Content Include="Assets\AppIcon.ico;Assets\AppIcon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

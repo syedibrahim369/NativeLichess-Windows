@@ -123,8 +123,8 @@ public sealed partial class SettingsPage : Page
         VersionText.Text = $"Version {(plus > 0 ? version[..plus] : version)} · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
 
         ShowUpdateState();
-        string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Pieces", "cburnett", "wN.svg");
-        if (File.Exists(icon)) AboutIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(icon));
+        string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.png");
+        if (File.Exists(icon)) AboutIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(icon));
 
         EngineText.Text = File.Exists(NativeLichess.Lichess.Engine.UciEngine.DefaultPath)
             ? "Game Review uses Stockfish, bundled with the app. Stockfish is free software under the GNU GPL v3. It runs on this PC, and it is turned off while you play a live game against a person."

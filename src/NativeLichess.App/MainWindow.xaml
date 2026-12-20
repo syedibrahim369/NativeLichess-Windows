@@ -18,7 +18,7 @@
         <!-- Custom title bar, drawn over the Mica backdrop. -->
         <Grid x:Name="AppTitleBar" Height="40" Padding="16,0,0,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE8F1;" FontSize="14" />
+                <Image x:Name="TitleIcon" Width="16" Height="16" />
                 <TextBlock Text="NativeLichess" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>

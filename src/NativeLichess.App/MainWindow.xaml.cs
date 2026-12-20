@@ -15,6 +15,10 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (System.IO.File.Exists(icon)) AppWindow.SetIcon(icon);
+        string logo = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.png");
+        if (System.IO.File.Exists(logo)) TitleIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(logo)) { DecodePixelWidth = 40 };
         SizeToScreen(1280, 860);
 
         AddSectionShortcuts();
