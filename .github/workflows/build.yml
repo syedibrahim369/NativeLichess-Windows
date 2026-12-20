@@ -1,0 +1,46 @@
+# Builds and tests NativeLichess on every push to main, every pull request, and on demand,
+# and keeps the zipped app (the same one scripts/publish.ps1 makes for releases) as a build artifact.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # All three run on Node 24.
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Get Stockfish
+        shell: pwsh
+        run: ./scripts/get-stockfish.ps1
+
+      - name: Test
+        shell: pwsh
+        run: dotnet test tests/NativeLichess.Chess.Tests -c Release --nologo
+
+      - name: Publish
+        shell: pwsh
+        run: ./scripts/publish.ps1 -SkipTests
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NativeLichess-win-x64
+          path: artifacts/*.zip
+          if-no-files-found: error
