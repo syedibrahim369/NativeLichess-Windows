@@ -1,5 +1,7 @@
 <img src="src/NativeLichess.App/Assets/AppIcon.png" width="128" alt="NativeLichess icon: an ivory king on a chessboard">
 
+[![Build](https://github.com/syedibrahim369/NativeLichess-Windows/actions/workflows/build.yml/badge.svg)](https://github.com/syedibrahim369/NativeLichess-Windows/actions/workflows/build.yml)
+
 # NativeLichess for Windows
 
 A fully native Windows client for [Lichess](https://lichess.org), built with WinUI 3 and C# on .NET 10.
@@ -10,7 +12,9 @@ It is the Windows counterpart of the macOS app [NativeLichess](https://github.co
 - **Play** on Lichess (quick pairing, challenges, the computer) or against Stockfish on this PC, including Chess960 and premoves
 - **Puzzles** and **Timed Puzzles** (timed runs and streaks)
 - **Training**: a coordinates trainer and endgame practice against Stockfish
-- **Analysis board**: cloud evaluation, the opening explorer (masters and Lichess games), Game Review with Stockfish (brilliant moves, blunders and accuracy), typing moves, PGN files, a board editor, and playing on from any position
+- **Analysis board**: live Stockfish analysis (up to five lines, with the depth and threads set in Settings, and Lichess cloud evaluation when Stockfish isn't there), Play Best Move (Ctrl+Enter), the opening explorer (masters and Lichess games), Game Review with Stockfish (brilliant moves, blunders and accuracy), typing moves, a board editor, and playing on from any position
+- **PGN files**: open them from File Explorer (the app offers to open `.pgn` files, for you only, and asks first), drop a file or PGN or FEN text onto the board, or use Open and Save; a second launch hands its file to the window that's already open
+- **Captured pieces and material** (+N) beside the players, in games and on the analysis board
 - **Lichess TV**, **Broadcasts** of over-the-board events, and **Studies** with their comments
 - **Players** (profiles, rating history, leaderboards), **Friends** (who's online and playing) and arena **Tournaments**
 - Board themes, piece sets, move sounds, and an update check against this repository's releases
@@ -39,12 +43,15 @@ This runs the tests and writes a self-contained `artifacts/NativeLichess-<versio
 (unzip and run `NativeLichess.exe`). Publish it as a GitHub release tagged `v<version>`; the app's update
 check looks for the latest release here.
 
+GitHub Actions (`.github/workflows/build.yml`) runs the same steps on every push to `main`, every pull
+request and on demand, and keeps the zip as a build artifact.
+
 ## Project layout
 
 | Folder | What it is |
 |---|---|
 | `src/NativeLichess.Chess` | Chess rules engine |
-| `src/NativeLichess.Lichess` | Lichess API client, Stockfish (UCI), game review, training and other UI-free logic |
+| `src/NativeLichess.Lichess` | Lichess API client, Stockfish (UCI, including live analysis), game review, training, opening files and other UI-free logic |
 | `src/NativeLichess.App` | WinUI 3 app |
 | `tests/NativeLichess.Chess.Tests` | Tests, including perft and Stockfish checks |
 | `scripts` | Getting Stockfish, publishing a release, drawing the app icon (`dotnet run --project scripts/AppIcon`) |

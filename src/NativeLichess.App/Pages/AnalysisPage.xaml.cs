@@ -40,6 +40,12 @@ public sealed partial class AnalysisPage : Page
         {
             CancelEvalFetch();
             StopLive();
+            // Leaving the page: shut the engine down (a new one starts when the board is shown again).
+            if (_live is LiveAnalyser live)
+            {
+                _live = null;
+                _ = live.DisposeAsync().AsTask();
+            }
             _explorerFetch?.Cancel();
             PlayService.Current.PropertyChanged -= OnPlayChanged;
         };

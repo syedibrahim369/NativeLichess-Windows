@@ -132,7 +132,7 @@ public sealed partial class SettingsPage : Page
         if (File.Exists(icon)) AboutIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(icon));
 
         EngineText.Text = File.Exists(NativeLichess.Lichess.Engine.UciEngine.DefaultPath)
-            ? "Game Review uses Stockfish, bundled with the app. Stockfish is free software under the GNU GPL v3. It runs on this PC, and it is turned off while you play a live game against a person."
+            ? "Live analysis, Game Review and offline play use Stockfish, bundled with the app. Stockfish is free software under the GNU GPL v3. It runs on this PC, and it is turned off while you play a live game against a person."
             : "Stockfish wasn't found in the app's Engine folder, so Game Review is unavailable. Run scripts\\get-stockfish.ps1 and rebuild.";
     }
 
