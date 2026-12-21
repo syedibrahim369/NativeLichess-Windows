@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\NativeLichess.Chess\NativeLichess.Chess.csproj" />
@@ -9,5 +9,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lichess's opening names (CC0), see Openings/Data/README.md -->
+    <EmbeddedResource Include="Openings\Data\*.tsv" LogicalName="Openings.%(Filename).tsv" />
+  </ItemGroup>
 
 </Project>

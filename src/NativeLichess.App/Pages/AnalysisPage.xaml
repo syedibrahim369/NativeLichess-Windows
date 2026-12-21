@@ -211,6 +211,37 @@
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                     <ScrollViewer>
                         <StackPanel Spacing="10" Padding="12">
+                            <!-- Learn from your mistakes: find a better move in each position where a side went wrong -->
+                            <StackPanel x:Name="DrillPanel" Spacing="10" Visibility="Collapsed">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE7BE;" FontSize="16" />
+                                    <TextBlock Grid.Column="1" Text="Learn from your mistakes" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock x:Name="DrillCount" Grid.Column="2" Opacity="0.65" />
+                                </Grid>
+                                <TextBlock x:Name="DrillPrompt" TextWrapping="Wrap" />
+                                <StackPanel x:Name="DrillStatus" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                                    <ProgressRing x:Name="DrillBusy" Width="16" Height="16" IsActive="False" />
+                                    <FontIcon x:Name="DrillIcon" FontSize="16" />
+                                    <TextBlock x:Name="DrillMessage" TextWrapping="Wrap" MaxWidth="260" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Content="Stop" Click="OnStopDrill" />
+                                    <Button x:Name="DrillAnswerButton" Grid.Column="2" Content="Show answer" Click="OnDrillAnswer" />
+                                    <Button x:Name="DrillNextButton" Grid.Column="3" Content="Skip" Click="OnDrillNext" />
+                                </Grid>
+                            </StackPanel>
+
                             <!-- Not started -->
                             <StackPanel x:Name="ReviewIntro" Spacing="10">
                                 <TextBlock Text="Game Review" Style="{StaticResource BodyStrongTextBlockStyle}" />
@@ -259,6 +290,19 @@
                                 </Grid>
                                 <controls:EvalGraph x:Name="Graph" Height="72" ToolTipService.ToolTip="Click to jump to a move" />
                                 <StackPanel x:Name="LabelTable" Spacing="1" />
+                                <StackPanel x:Name="LearnButtons" Spacing="6">
+                                    <TextBlock Text="Learn from your mistakes" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock TextWrapping="Wrap" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}"
+                                               Text="Go back to each position where a side went wrong and find a better move." />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="LearnWhiteButton" HorizontalAlignment="Stretch" Click="OnLearnWhite" />
+                                        <Button x:Name="LearnBlackButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnLearnBlack" />
+                                    </Grid>
+                                </StackPanel>
                                 <HyperlinkButton x:Name="ReviewAgainButton" Content="Review again" Click="OnStartReview" Padding="0" />
                             </StackPanel>
                         </StackPanel>

@@ -40,6 +40,7 @@ public sealed partial class AnalysisPage : Page
         {
             CancelEvalFetch();
             StopLive();
+            if (Drilling) StopDrill();
             // Leaving the page: shut the engine down (a new one starts when the board is shown again).
             if (_live is LiveAnalyser live)
             {
@@ -108,7 +109,7 @@ public sealed partial class AnalysisPage : Page
     private void UpdateEvalVisibility()
     {
         EvalToggle.IsEnabled = !EngineLocked;
-        bool show = !EngineLocked && (AppSettings.Current.CloudEval || ReviewEvalHere is not null);
+        bool show = !EngineLocked && !Drilling && (AppSettings.Current.CloudEval || ReviewEvalHere is not null);
         var visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (EvalBar.Visibility == visibility) return;
         EvalBar.Visibility = visibility;
@@ -161,6 +162,11 @@ public sealed partial class AnalysisPage : Page
 
     private void OnMovePlayed(object? sender, Move move)
     {
+        if (Drilling)
+        {
+            TryDrillMove(move);
+            return;
+        }
         if (_ply < _game.PlyCount && _game.Moves[_ply] == move)
         {
             _ply++;
@@ -176,6 +182,7 @@ public sealed partial class AnalysisPage : Page
 
     private void GoTo(int ply)
     {
+        if (Drilling) return; // the drill decides the position; Stop leaves it
         ply = Math.Clamp(ply, 0, _game.PlyCount);
         if (ply == _ply) return;
         bool forwardOne = ply == _ply + 1;
@@ -193,6 +200,7 @@ public sealed partial class AnalysisPage : Page
         UpdateEval();
         UpdateReview(); // also shows the moves
         UpdateExplorer();
+        RenderDrill(animate: false);
     }
 
     // ------------------------------------------------------------------ cloud evaluation
@@ -215,6 +223,16 @@ public sealed partial class AnalysisPage : Page
         var position = Current;
         EvalSource.Text = UseLocalEngine ? _live?.EngineName ?? "Stockfish" : "Cloud analysis";
         SetBestMove(null);
+
+        if (Drilling)
+        {
+            // No engine help while finding the better move.
+            StopLive();
+            _cloudArrows = []; ApplyArrows();
+            ShowEvalSummary("?", "Hidden while you find a better move");
+            PvList.Children.Clear();
+            return;
+        }
 
         if (EngineLocked)
         {
@@ -547,6 +565,7 @@ public sealed partial class AnalysisPage : Page
 
     private async Task StartReviewAsync()
     {
+        if (Drilling) StopDrill();
         if (EngineLocked || _game.PlyCount == 0 || !EngineInstalled)
         {
             UpdateReviewPanel();
@@ -603,7 +622,7 @@ public sealed partial class AnalysisPage : Page
         // The board: a badge on the move just played and, if it wasn't the best, an arrow for the better move.
         Board.Badge = null;
         Board.BestMoveArrow = null;
-        if (LabelHere is MoveLabel label && _review is GameReview r)
+        if (LabelHere is MoveLabel label && _review is GameReview r && !Drilling)
         {
             var move = _game.Moves[_ply - 1];
             Board.Badge = new NativeLichess.Board.SquareBadge(move.To, label.Symbol(), Hex(label));
@@ -631,6 +650,13 @@ public sealed partial class AnalysisPage : Page
     {
         bool running = _reviewRun is not null;
         var review = EngineLocked ? null : _review;
+
+        DrillPanel.Visibility = Drilling ? Visibility.Visible : Visibility.Collapsed;
+        if (Drilling)
+        {
+            ReviewIntro.Visibility = ReviewProgressPanel.Visibility = ReviewResults.Visibility = Visibility.Collapsed;
+            return;
+        }
 
         ReviewIntro.Visibility = review is null && !running ? Visibility.Visible : Visibility.Collapsed;
         ReviewProgressPanel.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
@@ -678,6 +704,7 @@ public sealed partial class AnalysisPage : Page
         LabelTable.Children.Add(header);
         foreach (var label in MoveLabels.All)
             LabelTable.Children.Add(LabelRow(label, label.Plural(), review.Count(label, ChessColor.White).ToString(), review.Count(label, ChessColor.Black).ToString()));
+        UpdateLearnButtons(review);
     }
 
     private static Grid LabelRow(MoveLabel? label, string title, string white, string black)

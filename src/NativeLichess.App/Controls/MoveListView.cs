@@ -1,20 +1,37 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Documents;
 using NativeLichess.Chess;
+using NativeLichess.Lichess.Openings;
 using ChessColor = NativeLichess.Chess.Color;
 
 namespace NativeLichess.Controls;
 
-/// <summary>Numbered moves in two columns; the current one is highlighted and clicking a move jumps to it.</summary>
+/// <summary>
+/// Numbered moves in two columns; the current one is highlighted and clicking a move jumps to it.
+/// Above them, the name of the opening reached so far.
+/// </summary>
 public sealed class MoveListView : UserControl
 {
     private readonly StackPanel _list = new() { Spacing = 1, Padding = new Thickness(4) };
     private readonly ScrollViewer _scroller;
+    private readonly TextBlock _opening = new()
+    {
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        Margin = new Thickness(10, 6, 10, 4),
+        Visibility = Visibility.Collapsed,
+    };
 
     public MoveListView()
     {
         _scroller = new ScrollViewer { Content = _list };
+        var layout = new Grid();
+        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        layout.Children.Add(_opening);
+        Grid.SetRow(_scroller, 1);
+        layout.Children.Add(_scroller);
         Content = new Border
         {
             CornerRadius = new CornerRadius(8),
@@ -22,8 +39,24 @@ public sealed class MoveListView : UserControl
             BorderThickness = new Thickness(1),
             Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
             BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
-            Child = _scroller,
+            Child = layout,
         };
+    }
+
+    /// <summary>Whether to name the opening above the moves.</summary>
+    public bool ShowOpening { get; set; } = true;
+
+    /// <summary>"C50 Italian Game: Giuoco Piano" for the position at <paramref name="ply"/>, or nothing.</summary>
+    private void ShowOpeningName(Game game, int ply)
+    {
+        var opening = ShowOpening ? OpeningBook.ForGame(game, ply) : null;
+        _opening.Visibility = opening is null ? Visibility.Collapsed : Visibility.Visible;
+        if (opening is null) return;
+        _opening.Inlines.Clear();
+        _opening.Inlines.Add(new Run { Text = opening.Eco + "  ", Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
+        _opening.Inlines.Add(new Run { Text = opening.Family, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        if (opening.Variation is string variation) _opening.Inlines.Add(new Run { Text = ": " + variation });
+        ToolTipService.SetToolTip(_opening, $"{opening.Name} ({opening.Eco})");
     }
 
     /// <summary>The user clicked the move that leads to this ply.</summary>
@@ -36,6 +69,7 @@ public sealed class MoveListView : UserControl
 
     public void Show(Game game, int currentPly)
     {
+        ShowOpeningName(game, currentPly);
         _list.Children.Clear();
         if (game.PlyCount == 0)
         {

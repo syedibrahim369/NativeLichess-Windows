@@ -40,6 +40,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Services.Notifier.Register();
+        _ = Lichess.Openings.OpeningBook.WarmUpAsync(); // opening names, read once in the background
         var window = new MainWindow();
         MainWindow = window;
         _window = window;

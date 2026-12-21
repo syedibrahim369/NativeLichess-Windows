@@ -12,7 +12,7 @@ It is the Windows counterpart of the macOS app [NativeLichess](https://github.co
 - **Play** on Lichess (quick pairing, challenges, the computer) or against Stockfish on this PC, including Chess960 and premoves
 - **Puzzles** and **Timed Puzzles** (timed runs and streaks)
 - **Training**: a coordinates trainer and endgame practice against Stockfish
-- **Analysis board**: live Stockfish analysis (up to five lines, with the depth and threads set in Settings, and Lichess cloud evaluation when Stockfish isn't there), Play Best Move (Ctrl+Enter), the opening explorer (masters and Lichess games), Game Review with Stockfish (brilliant moves, blunders and accuracy), typing moves, a board editor, and playing on from any position
+- **Analysis board**: live Stockfish analysis (up to five lines, with the depth and threads set in Settings, and Lichess cloud evaluation when Stockfish isn't there), Play Best Move (Ctrl+Enter), the opening explorer (masters and Lichess games), Game Review with Stockfish (brilliant moves, blunders and accuracy), Learn from your mistakes (find a better move where each side went wrong), the opening's name as the moves are played, typing moves, a board editor, and playing on from any position
 - **PGN files**: open them from File Explorer (the app offers to open `.pgn` files, for you only, and asks first), drop a file or PGN or FEN text onto the board, or use Open and Save; a second launch hands its file to the window that's already open
 - **Captured pieces and material** (+N) beside the players, in games and on the analysis board
 - **Lichess TV**, **Broadcasts** of over-the-board events, and **Studies** with their comments
@@ -58,4 +58,4 @@ request and on demand, and keeps the zip as a build artifact.
 
 ## License
 
-GPLv3. See [LICENSE](LICENSE). Stockfish is GPLv3 too; piece set licences are in `src/NativeLichess.App/Assets/Pieces/README.md`.
+GPLv3. See [LICENSE](LICENSE). Stockfish is GPLv3 too; piece set licences are in `src/NativeLichess.App/Assets/Pieces/README.md`. Opening names are from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).

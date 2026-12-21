@@ -26,6 +26,7 @@ public sealed partial class AnalysisPage
     /// <summary>Puts a game on the board (cancelling any review of the previous one).</summary>
     private void LoadGame(Game game, string? title, int ply)
     {
+        if (Drilling) StopDrill();
         CancelReview();
         _review = null;
         _game = game;
