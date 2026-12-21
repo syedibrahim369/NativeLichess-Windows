@@ -50,6 +50,7 @@ public sealed partial class AnalysisPage : Page
             PlayService.Current.PropertyChanged -= OnPlayChanged;
         };
         EvalToggle.IsOn = AppSettings.Current.CloudEval;
+        UpdateEngineMenuItem();
         _liveTimer.Tick += (_, _) => RenderLive();
         Tabs.Items = ["Moves", "Explorer", "Review"];
         Tabs.SelectedIndex = 0;
@@ -377,6 +378,7 @@ public sealed partial class AnalysisPage : Page
     {
         AppSettings.Current.CloudEval = EvalToggle.IsOn;
         _engineFailed = false; // turning it back on tries Stockfish again
+        UpdateEngineMenuItem();
         UpdateEvalVisibility();
         UpdateEval();
     }

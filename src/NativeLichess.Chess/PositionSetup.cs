@@ -18,6 +18,9 @@ public sealed class PositionSetup
     public bool BlackKingside { get; set; }
     public bool BlackQueenside { get; set; }
 
+    /// <summary>Chess960: the king may castle from any back-rank square with the outermost rook on each side.</summary>
+    public bool Chess960 { get; set; }
+
     public Piece this[int square]
     {
         get => _board[square];
@@ -53,7 +56,70 @@ public sealed class PositionSetup
         setup.WhiteQueenside = castling.Contains('Q');
         setup.BlackKingside = castling.Contains('k');
         setup.BlackQueenside = castling.Contains('q');
+        if (castling.Any(c => char.ToLowerInvariant(c) is >= 'a' and <= 'h'))
+        {
+            // Shredder-style letters name the rooks: read them through Position, which knows them.
+            setup.Chess960 = true;
+            if (Position.TryFromFen(fen, out var position, chess960: true) && position is not null)
+            {
+                setup.WhiteKingside = position.CanCastle(Color.White, true);
+                setup.WhiteQueenside = position.CanCastle(Color.White, false);
+                setup.BlackKingside = position.CanCastle(Color.Black, true);
+                setup.BlackQueenside = position.CanCastle(Color.Black, false);
+            }
+        }
+        else if (Position.TryFromFen(fen, out var position, chess960: false) && position is { IsChess960: true })
+        {
+            setup.Chess960 = true;
+        }
         return setup;
+    }
+
+    /// <summary>A Chess960 starting position (0–959, Scharnagl numbering; 518 is the standard one).</summary>
+    public static PositionSetup Chess960Start(int number)
+    {
+        var setup = FromFen(Chess960Fen(number));
+        setup.Chess960 = true;
+        return setup;
+    }
+
+    /// <summary>The FEN of Chess960 start position <paramref name="number"/> (Scharnagl numbering).</summary>
+    public static string Chess960Fen(int number)
+    {
+        if (number is < 0 or > 959) throw new ArgumentOutOfRangeException(nameof(number));
+        var rank = new char[8];
+        int n = number;
+        rank[(n % 4) * 2 + 1] = 'B'; n /= 4;       // light-squared bishop
+        rank[(n % 4) * 2] = 'B'; n /= 4;           // dark-squared bishop
+        PlaceInEmpty(rank, n % 6, 'Q'); n /= 6;
+        string[] knights = ["NN---", "N-N--", "N--N-", "N---N", "-NN--", "-N-N-", "-N--N", "--NN-", "--N-N", "---NN"];
+        string pattern = knights[n];
+        int empty = 0;
+        for (int file = 0; file < 8; file++)
+        {
+            if (rank[file] != '\0') continue;
+            if (pattern[empty++] == 'N') rank[file] = 'N';
+        }
+        // The last three empty squares: rook, king, rook.
+        char[] rest = ['R', 'K', 'R'];
+        int next = 0;
+        for (int file = 0; file < 8; file++)
+            if (rank[file] == '\0') rank[file] = rest[next++];
+        string white = new(rank);
+        return $"{white.ToLowerInvariant()}/pppppppp/8/8/8/8/PPPPPPPP/{white} w KQkq - 0 1";
+    }
+
+    private static void PlaceInEmpty(char[] rank, int index, char piece)
+    {
+        for (int file = 0, seen = 0; file < 8; file++)
+        {
+            if (rank[file] != '\0') continue;
+            if (seen++ == index)
+            {
+                rank[file] = piece;
+                return;
+            }
+        }
     }
 
     public void Clear() => Array.Clear(_board);
@@ -62,8 +128,17 @@ public sealed class PositionSetup
     public bool CanCastle(Color color, bool kingside)
     {
         int rank = color == Color.White ? 0 : 7;
-        return _board[Squares.Make(4, rank)] == new Piece(PieceType.King, color)
-            && _board[Squares.Make(kingside ? 7 : 0, rank)] == new Piece(PieceType.Rook, color);
+        if (!Chess960)
+            return _board[Squares.Make(4, rank)] == new Piece(PieceType.King, color)
+                && _board[Squares.Make(kingside ? 7 : 0, rank)] == new Piece(PieceType.Rook, color);
+
+        // Chess960: the king between the files b and g, and a rook on that side of it.
+        int king = Enumerable.Range(1, 6).FirstOrDefault(f => _board[Squares.Make(f, rank)] == new Piece(PieceType.King, color), -1);
+        if (king < 0) return false;
+        var rook = new Piece(PieceType.Rook, color);
+        return kingside
+            ? Enumerable.Range(king + 1, 7 - king).Any(f => _board[Squares.Make(f, rank)] == rook)
+            : Enumerable.Range(0, king).Any(f => _board[Squares.Make(f, rank)] == rook);
     }
 
     public string BoardFen()
@@ -118,18 +193,18 @@ public sealed class PositionSetup
         string fen = ToFen();
         try
         {
-            Position.FromFen(fen);
+            Position.FromFen(fen, Chess960);
         }
         catch (FenException ex)
         {
             return ex.Message;
         }
-        var other = Position.FromFen(fen.Replace(SideToMove == Color.White ? " w " : " b ", SideToMove == Color.White ? " b " : " w "));
+        var other = Position.FromFen(fen.Replace(SideToMove == Color.White ? " w " : " b ", SideToMove == Color.White ? " b " : " w "), Chess960);
         if (other.IsCheck)
             return $"{(SideToMove == Color.White ? "Black" : "White")} is in check, but it's {(SideToMove == Color.White ? "White" : "Black")}'s move.";
         return null;
     }
 
     /// <summary>The position, if it's legal.</summary>
-    public Position? ToPosition() => Problem() is null ? Position.FromFen(ToFen()) : null;
+    public Position? ToPosition() => Problem() is null ? Position.FromFen(ToFen(), Chess960) : null;
 }

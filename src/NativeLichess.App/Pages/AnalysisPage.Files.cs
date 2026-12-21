@@ -174,17 +174,7 @@ public sealed partial class AnalysisPage
                 string text = await e.DataView.GetTextAsync();
                 deferral.Complete();
                 deferral = null;
-                if (BoardImport.Fen(text) is Position position)
-                {
-                    LoadGame(new Game(position), null, 0);
-                    Board.Orientation = position.SideToMove;
-                    Refresh(animate: false);
-                    Show("Position opened.", InfoBarSeverity.Success);
-                }
-                else
-                {
-                    await OpenPgnTextAsync(text, "The dropped text", null);
-                }
+                await OpenTextAsync(text, "The dropped text");
             }
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException or IOException)

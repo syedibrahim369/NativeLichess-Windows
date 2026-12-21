@@ -36,6 +36,9 @@ public sealed partial class PuzzlesPage : Page
     public PuzzlesPage()
     {
         InitializeComponent();
+        var nextPuzzle = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = Windows.System.VirtualKey.N, Modifiers = Windows.System.VirtualKeyModifiers.Control | Windows.System.VirtualKeyModifiers.Shift };
+        nextPuzzle.Invoked += (sender, e) => { e.Handled = true; _ = LoadAsync(); };
+        KeyboardAccelerators.Add(nextPuzzle); // Ctrl+Shift+N: next puzzle
         Board.AllowShapes = true;
         Board.MovePlayed += OnBoardMove;
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);

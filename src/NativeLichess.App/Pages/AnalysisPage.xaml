@@ -41,7 +41,8 @@
             </StackPanel>
 
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
-                <Button ToolTipService.ToolTip="New board" Click="OnNewBoard">
+                <Button ToolTipService.ToolTip="New board (Ctrl+N)" Click="OnNewBoard">
+                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
                     <FontIcon Glyph="&#xE710;" FontSize="16" />
                 </Button>
                 <Button ToolTipService.ToolTip="Flip board (F)" Click="OnFlip">
@@ -60,10 +61,7 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="BestMoveButton" ToolTipService.ToolTip="Play the engine's best move (Ctrl+Enter)" Click="OnPlayBestMove" IsEnabled="False">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE768;" FontSize="14" />
-                        <TextBlock Text="Best move" />
-                    </StackPanel>
+                    <FontIcon Glyph="&#xE768;" FontSize="16" />
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Modifiers="Control" Key="Enter" />
                     </Button.KeyboardAccelerators>
@@ -79,6 +77,35 @@
                             <MenuFlyoutItem Text="Save PGN file…" Click="OnSavePgnFile">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
                                 <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="Copy PGN" Click="OnCopyPgn">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="C" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Paste FEN or PGN" Click="OnPasteGame">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77F;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="V" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Copy board image" Click="OnCopyBoardImage">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEB9F;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Menu" Key="C" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Save board image…" Click="OnSaveBoardImage">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE91B;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="EngineMenuItem" Text="Turn engine off" Click="OnToggleEngineMenu">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE9D9;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="E" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Show opening explorer" Click="OnShowExplorer">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Menu" Key="Number2" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Start Game Review" Click="OnStartReviewMenu">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE9F9;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="R" /></MenuFlyoutItem.KeyboardAccelerators>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem Text="Set up a position…" Click="OnEditPosition">

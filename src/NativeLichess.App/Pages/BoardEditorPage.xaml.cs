@@ -351,6 +351,14 @@ public sealed partial class BoardEditorPage : Page
         LoadControls();
     }
 
+    private void OnRandom960(object sender, RoutedEventArgs e)
+    {
+        int number = Random.Shared.Next(960);
+        _setup = PositionSetup.Chess960Start(number);
+        LoadControls();
+        ToolTipService.SetToolTip((FrameworkElement)sender, $"A random Chess960 starting position (this one is number {number})");
+    }
+
     private void OnClear(object sender, RoutedEventArgs e)
     {
         _setup.Clear();
