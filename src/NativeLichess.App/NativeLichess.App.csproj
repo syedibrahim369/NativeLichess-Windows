@@ -7,7 +7,7 @@
     <RootNamespace>NativeLichess</RootNamespace>
     <AssemblyName>NativeLichess</AssemblyName>
     <Product>NativeLichess</Product>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <Copyright>GPLv3</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
