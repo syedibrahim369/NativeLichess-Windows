@@ -40,6 +40,8 @@ dotnet publish $project -c Release -r $Runtime --self-contained -o $out --nologo
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 
 if (-not (Test-Path (Join-Path $out 'NativeLichess.exe'))) { throw "NativeLichess.exe isn't in $out" }
+# Without its .pri the app can't load its windows and closes at startup.
+if (-not (Test-Path (Join-Path $out 'NativeLichess.pri'))) { throw "NativeLichess.pri isn't in ${out}: the app wouldn't start." }
 
 Write-Host "Zipping to $zip..."
 if (Test-Path $zip) { Remove-Item $zip -Force }

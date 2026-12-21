@@ -54,4 +54,10 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
   </ItemGroup>
 
+<!-- The app's compiled XAML and resources are in NativeLichess.pri. dotnet publish leaves it out for an
+       unpackaged app, and without it the main window can't load, so copy it in. -->
+  <Target Name="PublishAppPri" AfterTargets="Publish">
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).pri" DestinationFolder="$(PublishDir)" Condition="Exists('$(OutDir)$(AssemblyName).pri')" />
+  </Target>
+
 </Project>
