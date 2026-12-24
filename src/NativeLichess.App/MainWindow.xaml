@@ -31,49 +31,71 @@
             PaneDisplayMode="Auto"
             CompactModeThresholdWidth="0"
             ExpandedModeThresholdWidth="1100"
-            OpenPaneLength="220"
+            OpenPaneLength="224"
             SelectionChanged="OnNavSelectionChanged">
             <NavigationView.MenuItems>
+                <NavigationViewItemHeader Content="Play" />
                 <NavigationViewItem x:Name="PlayItem" Content="Play" Tag="Play" ToolTipService.ToolTip="Play (Ctrl+1)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="TournamentsItem" Content="Tournaments" Tag="Tournaments" ToolTipService.ToolTip="Arena tournaments (Ctrl+9)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemHeader Content="Learn" />
                 <NavigationViewItem Content="Puzzles" Tag="Puzzles" ToolTipService.ToolTip="Puzzles (Ctrl+2)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xEA86;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Timed Puzzles" Tag="TimedPuzzles" ToolTipService.ToolTip="Timed Puzzles (Ctrl+3)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE916;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Lichess TV" Tag="TV" ToolTipService.ToolTip="Lichess TV (Ctrl+4)">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="AnalysisItem" Content="Analysis" Tag="Analysis" ToolTipService.ToolTip="Analysis board (Ctrl+5)">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Players" Tag="Players" ToolTipService.ToolTip="Players (Ctrl+6)">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE716;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
                 <NavigationViewItem x:Name="TrainingItem" Content="Training" Tag="Training" ToolTipService.ToolTip="Training: coordinates and endgames (Ctrl+7)">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7BE;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="FriendsItem" Content="Friends" Tag="Friends" ToolTipService.ToolTip="Friends (Ctrl+8)">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE125;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="TournamentsItem" Content="Tournaments" Tag="Tournaments" ToolTipService.ToolTip="Arena tournaments (Ctrl+9)">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" /></NavigationViewItem.Icon>
+                <NavigationViewItemHeader Content="Watch" />
+                <NavigationViewItem Content="Lichess TV" Tag="TV" ToolTipService.ToolTip="Lichess TV (Ctrl+4)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="BroadcastsItem" Content="Broadcasts" Tag="Broadcasts" ToolTipService.ToolTip="Broadcasts of over-the-board events">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE93E;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItemHeader Content="Study" />
+                <NavigationViewItem x:Name="AnalysisItem" Content="Analysis" Tag="Analysis" ToolTipService.ToolTip="Analysis board (Ctrl+5)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="StudiesItem" Content="Studies" Tag="Studies" ToolTipService.ToolTip="Studies">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE82D;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-            </NavigationView.MenuItems>
-            <NavigationView.FooterMenuItems>
-                <NavigationViewItem x:Name="AccountItem" Content="Sign in" Tag="Account" ToolTipService.ToolTip="Lichess account">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE77B;" /></NavigationViewItem.Icon>
+                <NavigationViewItemHeader Content="Community" />
+                <NavigationViewItem Content="Players" Tag="Players" ToolTipService.ToolTip="Players (Ctrl+6)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE716;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-            </NavigationView.FooterMenuItems>
-
+                <NavigationViewItem x:Name="FriendsItem" Content="Friends" Tag="Friends" ToolTipService.ToolTip="Friends (Ctrl+8)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEB51;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <!-- Who is signed in: their name and rating, with a menu -->
+            <NavigationView.PaneFooter>
+                <Button x:Name="AccountButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Style="{StaticResource ToolButton}" Margin="4,4,4,2" Padding="5,6" Click="OnAccountClick"
+                        ToolTipService.ToolTip="Lichess account">
+                    <Grid ColumnSpacing="11">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="28" Height="28">
+                            <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                            <TextBlock x:Name="AccountInitial" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                            <FontIcon x:Name="AccountIcon" Glyph="&#xE77B;" FontSize="14" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="AccountName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="AccountRating" Style="{StaticResource Hint}" TextWrapping="NoWrap" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </NavigationView.PaneFooter>
             <Frame x:Name="ContentFrame" />
         </NavigationView>
     </Grid>

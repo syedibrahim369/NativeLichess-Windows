@@ -6,12 +6,15 @@
     xmlns:controls="using:NativeLichess.Controls"
     NavigationCacheMode="Required">
 
-    <Grid Padding="24,12,24,20" RowSpacing="12">
+    <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <controls:SegmentedControl x:Name="SectionPicker" HorizontalAlignment="Left" />
+        <Grid>
+            <TextBlock Text="Training" Style="{StaticResource PageTitle}" />
+            <controls:SegmentedControl x:Name="SectionPicker" HorizontalAlignment="Right" />
+        </Grid>
 
         <!-- Coordinates -->
         <Grid x:Name="CoordinatesView" Grid.Row="1" ColumnSpacing="24">
@@ -20,11 +23,11 @@
                 <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
             <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
-                <Grid x:Name="CoordBoard" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="4"
+                <Grid x:Name="CoordBoard" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="6"
                       PointerPressed="OnBoardPressed" />
                 <!-- The square to find, over the board as on Lichess -->
                 <StackPanel x:Name="TargetOverlay" Orientation="Horizontal" Spacing="18" IsHitTestVisible="False"
-                            HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed">
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
                     <TextBlock x:Name="TargetText" FontWeight="Bold" Foreground="White" Opacity="0.95">
                         <TextBlock.Shadow><ThemeShadow /></TextBlock.Shadow>
                     </TextBlock>
@@ -38,10 +41,10 @@
                         <TextBlock Text="Coordinates" Style="{StaticResource SubtitleTextBlockStyle}" />
                         <TextBlock x:Name="CoordIntro" TextWrapping="Wrap" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
                     </StackPanel>
-                    <controls:SegmentedControl x:Name="CoordModePicker" />
+                    <controls:SegmentedControl x:Name="CoordModePicker" Fill="True" />
                     <StackPanel Spacing="6">
                         <TextBlock Text="Play as" FontWeight="SemiBold" />
-                        <controls:SegmentedControl x:Name="CoordSidePicker" />
+                        <controls:SegmentedControl x:Name="CoordSidePicker" Fill="True" />
                     </StackPanel>
 
                     <Grid ColumnSpacing="12">
@@ -66,7 +69,7 @@
                         <TextBlock Text="Type the square, or pick its file and rank:" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
                         <StackPanel x:Name="FilePad" Orientation="Horizontal" Spacing="4" />
                         <StackPanel x:Name="RankPad" Orientation="Horizontal" Spacing="4" />
-                        <TextBlock x:Name="TypedText" FontFamily="Consolas" FontSize="20" FontWeight="Bold" />
+                        <TextBlock x:Name="TypedText" FontSize="20" FontWeight="Bold" />
                     </StackPanel>
 
                     <Button x:Name="CoordStartButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch"
@@ -81,7 +84,7 @@
 
         <!-- Endgames -->
         <ScrollViewer x:Name="EndgamesView" Grid.Row="1" Visibility="Collapsed">
-            <StackPanel Spacing="10" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel Spacing="10" MaxWidth="940" HorizontalAlignment="Left">
                 <TextBlock TextWrapping="Wrap" Opacity="0.75"
                            Text="Practise key endgames against Stockfish at full strength. You play the side to move: win where the goal is to win, and hold the draw where it's to draw. A tick shows the ones you've done." />
                 <TextBlock x:Name="EngineMissing" Visibility="Collapsed" Foreground="#E0483E" TextWrapping="Wrap"

@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -242,7 +243,7 @@ public sealed partial class OfflineGamePage : Page
         };
         _dialogOpen = true;
         ContentDialogResult answer;
-        try { answer = await dialog.ShowAsync(); }
+        try { answer = await dialog.ShowOneAsync(); }
         finally { _dialogOpen = false; }
         if (answer != ContentDialogResult.Primary || _game.IsOver) return;
         _think?.Cancel();

@@ -7,11 +7,11 @@
     xmlns:controls="using:NativeLichess.Controls"
     NavigationCacheMode="Required">
 
-    <Grid Padding="24,16,24,20" ColumnSpacing="20">
+    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="20">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="230" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="250" />
         </Grid.ColumnDefinitions>
 
         <!-- Studies and chapters -->
@@ -23,7 +23,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <TextBlock Text="Studies" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="Studies" Style="{StaticResource PageTitle}" />
             <Grid Grid.Row="1" ColumnSpacing="6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -34,7 +34,7 @@
                     <FontIcon Glyph="&#xE721;" FontSize="14" />
                 </Button>
             </Grid>
-            <Grid Grid.Row="2">
+            <Grid x:Name="StudyPanel" Grid.Row="2" Grid.RowSpan="3">
                 <ListView x:Name="StudyList" SelectionMode="Single" SelectionChanged="OnStudyChanged"
                           CornerRadius="8" BorderThickness="1"
                           Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -42,7 +42,7 @@
                 <ProgressRing x:Name="StudyBusy" Width="24" Height="24" IsActive="False" />
                 <TextBlock x:Name="StudyNote" Margin="12" TextWrapping="Wrap" Opacity="0.7" VerticalAlignment="Top" />
             </Grid>
-            <TextBlock x:Name="ChaptersHeader" Grid.Row="3" Text="Chapters" FontWeight="SemiBold" Visibility="Collapsed" />
+            <TextBlock x:Name="ChaptersHeader" Grid.Row="3" Text="Chapters" Style="{StaticResource CardTitle}" Visibility="Collapsed" />
             <ListView x:Name="ChapterList" Grid.Row="4" SelectionMode="Single" SelectionChanged="OnChapterChanged"
                       CornerRadius="8" BorderThickness="1" Visibility="Collapsed"
                       Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -51,7 +51,7 @@
 
         <!-- Board -->
         <Grid x:Name="BoardHost" Grid.Column="1" SizeChanged="OnBoardHostSizeChanged">
-            <board:ChessBoard x:Name="Board" HorizontalAlignment="Center" VerticalAlignment="Top" />
+            <board:ChessBoard x:Name="Board" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>
 
         <!-- Chapter -->
@@ -65,7 +65,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <StackPanel>
-                <TextBlock x:Name="ChapterTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" Text="Pick a study" />
+                <TextBlock x:Name="ChapterTitle" Style="{StaticResource CardTitle}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Pick a study" />
                 <TextBlock x:Name="ChapterInfo" Opacity="0.65" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
             </StackPanel>
             <Border x:Name="CommentCard" Grid.Row="1" CornerRadius="8" Padding="12,10" Visibility="Collapsed"

@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -136,7 +137,7 @@ public sealed partial class TrainingPage : Page
         CoordBoard.Height = size;
         TargetText.FontSize = size / 5;
         UpcomingText.FontSize = size / 9;
-        TargetOverlay.Margin = new Thickness(0, size / 2 - size / 7, 0, 0);
+
     }
 
     private void OnBoardPressed(object sender, PointerRoutedEventArgs e)
@@ -258,7 +259,7 @@ public sealed partial class TrainingPage : Page
 
     private Button PadButton(char c)
     {
-        var button = new Button { Content = c.ToString(), Width = 34, Padding = new Thickness(0, 4, 0, 4), FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.SemiBold };
+        var button = new Button { Content = c.ToString(), Width = 34, Padding = new Thickness(0, 4, 0, 4), FontWeight = FontWeights.SemiBold };
         button.Click += (_, _) => Type(c);
         return button;
     }
@@ -328,17 +329,16 @@ public sealed partial class TrainingPage : Page
 
     private Border EndgameRow(EndgamePractice e, bool done, bool engine)
     {
-        var grid = new Grid { ColumnSpacing = 14, Padding = new Thickness(12, 8, 12, 8) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+        var grid = new Grid { ColumnSpacing = 14, Padding = new Thickness(16, 10, 14, 10) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var tick = new FontIcon
         {
-            Glyph = done ? "\uE73E" : "\uE739",
-            FontSize = 16,
-            Foreground = done ? new SolidColorBrush(BoardTheme.Hex(0x629924)) : null,
-            Opacity = done ? 1 : 0.35,
+            Glyph = done ? "\uE930" : "\uEA3A",
+            FontSize = 20,
+            Foreground = done ? new SolidColorBrush(BoardTheme.Hex(0x629924)) : (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
             VerticalAlignment = VerticalAlignment.Center,
         };
         ToolTipService.SetToolTip(tick, done ? "Done" : "Not done yet");
@@ -352,7 +352,6 @@ public sealed partial class TrainingPage : Page
         grid.Children.Add(text);
 
         var play = new Button { Content = done ? "Practise again" : "Practise", IsEnabled = engine && !PlayService.Current.EngineLocked, VerticalAlignment = VerticalAlignment.Center };
-        if (!done) play.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         play.Click += async (_, _) => await StartEndgameAsync(e);
         Grid.SetColumn(play, 2);
         grid.Children.Add(play);
@@ -384,7 +383,7 @@ public sealed partial class TrainingPage : Page
                 DefaultButton = ContentDialogButton.Primary,
             };
             _dialogOpen = true;
-            try { if (await dialog.ShowAsync() != ContentDialogResult.Primary) return; }
+            try { if (await dialog.ShowOneAsync() != ContentDialogResult.Primary) return; }
             finally { _dialogOpen = false; }
         }
         OfflinePlay.Start(new OfflineGame(e.Start, e.PlayerColor, OfflineGame.Levels.Length) { PracticeId = e.Id });

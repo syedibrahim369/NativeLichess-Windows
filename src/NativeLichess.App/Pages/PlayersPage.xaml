@@ -6,38 +6,33 @@
     xmlns:controls="using:NativeLichess.Controls"
     NavigationCacheMode="Required">
 
-    <Page.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="16,12" />
-        </Style>
-    </Page.Resources>
 
-    <Grid Padding="24,16,24,0" RowSpacing="12">
+
+    <Grid Padding="28,20,28,0" RowSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="940" /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid ColumnSpacing="8" MaxWidth="940">
+        <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Search for a player" QueryIcon="Find"
+            <TextBlock Text="Players" Style="{StaticResource PageTitle}" />
+            <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" Width="300" VerticalAlignment="Center" PlaceholderText="Search for a player" QueryIcon="Find"
                             TextChanged="OnSearchTextChanged" SuggestionChosen="OnSuggestionChosen" QuerySubmitted="OnQuerySubmitted" />
-            <Button x:Name="MyProfileButton" Grid.Column="1" Click="OnMyProfile" ToolTipService.ToolTip="Your profile">
+            <Button x:Name="MyProfileButton" Grid.Column="2" Click="OnMyProfile" ToolTipService.ToolTip="Your profile">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon Glyph="&#xE77B;" FontSize="14" />
                     <TextBlock Text="My profile" />
                 </StackPanel>
             </Button>
-            <Button x:Name="LeaderboardsButton" Grid.Column="2" Click="OnShowLeaderboards" Visibility="Collapsed">
+            <Button x:Name="LeaderboardsButton" Grid.Column="3" Click="OnShowLeaderboards" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon Glyph="&#xE734;" FontSize="14" />
                     <TextBlock Text="Leaderboards" />
@@ -45,16 +40,16 @@
             </Button>
         </Grid>
 
-        <InfoBar x:Name="Message" Grid.Row="1" IsOpen="False" MaxWidth="940" />
+        <InfoBar x:Name="Message" Grid.Row="1" IsOpen="False" Visibility="{x:Bind Message.IsOpen, Mode=OneWay}" />
 
         <ScrollViewer x:Name="Scroller" Grid.Row="2">
-            <StackPanel MaxWidth="940" Padding="0,0,0,24" Spacing="18">
+            <StackPanel Padding="0,0,0,24" Spacing="18">
                 <ProgressRing x:Name="LoadingRing" IsActive="False" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,40" />
 
                 <!-- Leaderboards -->
                 <StackPanel x:Name="LeaderboardPanel" Spacing="12">
-                    <TextBlock Text="Leaderboards" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <VariableSizedWrapGrid x:Name="Boards" Orientation="Horizontal" ItemWidth="306" ItemHeight="344" />
+                    <TextBlock x:Name="LeaderboardsTitle" Text="Leaderboards" Style="{StaticResource CardTitle}" Visibility="Collapsed" />
+                    <VariableSizedWrapGrid x:Name="Boards" Orientation="Horizontal" ItemWidth="313" ItemHeight="324" />
                 </StackPanel>
 
                 <!-- A player's profile -->
@@ -109,7 +104,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <VariableSizedWrapGrid x:Name="Ratings" Orientation="Horizontal" ItemWidth="180" ItemHeight="118" />
+                    <VariableSizedWrapGrid x:Name="Ratings" Orientation="Horizontal" ItemWidth="156" ItemHeight="118" />
 
                     <Border x:Name="HistoryCard" Style="{StaticResource Card}">
                         <StackPanel Spacing="10">

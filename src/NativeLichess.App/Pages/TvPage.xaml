@@ -6,14 +6,14 @@
     xmlns:board="using:NativeLichess.Board"
     xmlns:controls="using:NativeLichess.Controls">
 
-    <Grid Padding="24,12,24,20" ColumnSpacing="24">
+    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="24">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="300" />
         </Grid.ColumnDefinitions>
 
         <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
-            <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <controls:PlayerBar x:Name="TopBar" />
                 <board:ChessBoard x:Name="Board" />
                 <controls:PlayerBar x:Name="BottomBar" />
@@ -27,16 +27,16 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="HeaderText" Text="Lichess TV" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="1" Click="OnFlip" ToolTipService.ToolTip="Flip board (F)" AutomationProperties.Name="Flip board">
+                <TextBlock x:Name="HeaderText" Text="Lichess TV" Style="{StaticResource PageTitle}" />
+                <Button Grid.Column="1" Style="{StaticResource ToolButton}" Click="OnFlip" ToolTipService.ToolTip="Flip board (F)" AutomationProperties.Name="Flip board">
                     <FontIcon Glyph="&#xE8AB;" FontSize="14" />
                 </Button>
-                <Button x:Name="OpenButton" Grid.Column="2" Click="OnOpenOnLichess" IsEnabled="False"
+                <Button x:Name="OpenButton" Style="{StaticResource ToolButton}" Grid.Column="2" Click="OnOpenOnLichess" IsEnabled="False"
                         ToolTipService.ToolTip="Open this game on lichess.org" AutomationProperties.Name="Open on lichess.org">
                     <FontIcon Glyph="&#xE8A7;" FontSize="14" />
                 </Button>
             </Grid>
-            <TextBlock x:Name="IntroText" TextWrapping="Wrap" Opacity="0.7"
+            <TextBlock x:Name="IntroText" Style="{StaticResource Secondary}"
                        Text="The best game being played right now on the selected channel, streamed live." />
             <Button x:Name="BackToTvButton" Click="OnBackToTv" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal" Spacing="6">

@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -68,7 +69,7 @@ public static class FileAssociations
         ContentDialogResult answer;
         try
         {
-            answer = await dialog.ShowAsync();
+            answer = await dialog.ShowOneAsync();
         }
         catch (COMException)
         {
@@ -86,7 +87,7 @@ public static class FileAssociations
                 Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = $"Windows keeps your earlier choice of {Pgn.OwnerName ?? "another app"} for .pgn files. {HowToSwitch}" },
                 CloseButtonText = "OK",
             };
-            try { await info.ShowAsync(); } catch (COMException) { }
+            try { await info.ShowOneAsync(); } catch (COMException) { }
         }
         return true;
     }

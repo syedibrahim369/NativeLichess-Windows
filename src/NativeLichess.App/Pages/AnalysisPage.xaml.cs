@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -814,9 +815,35 @@ public sealed partial class AnalysisPage : Page
         await Launcher.LaunchUriAsync(new Uri($"https://lichess.org/analysis/standard/{fen}?color={color}"));
     }
 
-    private void OnImport(object sender, RoutedEventArgs e)
+    /// <summary>Asks for a FEN or PGN in a dialog and opens it on the board.</summary>
+    private async void OnImport(object sender, RoutedEventArgs e)
     {
-        string text = ImportBox.Text.Trim();
+        var box = new TextBox
+        {
+            PlaceholderText = "Paste a PGN game or a FEN position",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            IsSpellCheckEnabled = false,
+            Width = 440,
+            Height = 200,
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Import a game or position",
+            Content = box,
+            PrimaryButtonText = "Import",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            IsPrimaryButtonEnabled = false,
+        };
+        box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Trim().Length > 0;
+        if (await dialog.ShowOneAsync() == ContentDialogResult.Primary) Import(box.Text.Trim());
+    }
+
+    private void Import(string text)
+    {
         if (text.Length == 0) return;
         try
         {
@@ -831,7 +858,6 @@ public sealed partial class AnalysisPage : Page
             _game = game;
             _ply = game.PlyCount;
             Board.Orientation = ChessColor.White;
-            ImportBox.Text = "";
             Show(game.PlyCount > 0 ? $"Imported {game.PlyCount} moves." : "Position imported.", InfoBarSeverity.Success);
             Refresh(animate: false);
         }

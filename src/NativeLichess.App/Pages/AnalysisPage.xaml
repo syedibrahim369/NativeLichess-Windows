@@ -6,15 +6,15 @@
     xmlns:board="using:NativeLichess.Board"
     xmlns:controls="using:NativeLichess.Controls">
 
-    <Grid Padding="24,16,24,24" ColumnSpacing="24" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" Background="Transparent">
+    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="24" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" Background="Transparent">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="340" />
         </Grid.ColumnDefinitions>
 
         <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Top" HorizontalAlignment="Center">
-                <board:EvalBar x:Name="EvalBar" Width="18" VerticalAlignment="Top" Margin="0,50,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <board:EvalBar x:Name="EvalBar" Width="14" VerticalAlignment="Top" Margin="0,50,0,0" />
                 <StackPanel Spacing="6">
                     <controls:PlayerBar x:Name="TopBar" />
                     <board:ChessBoard x:Name="Board" />
@@ -28,7 +28,6 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -36,37 +35,30 @@
             </Grid.RowDefinitions>
 
             <StackPanel Spacing="2">
-                <TextBlock x:Name="TitleText" Text="Analysis board" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="StatusText" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.7" />
+                <TextBlock x:Name="TitleText" Text="Analysis board" Style="{StaticResource PageTitle}" />
+                <TextBlock x:Name="StatusText" Style="{StaticResource Secondary}" />
             </StackPanel>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
-                <Button ToolTipService.ToolTip="New board (Ctrl+N)" Click="OnNewBoard">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="2" Margin="-9,-4,0,-4">
+                <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="New board" ToolTipService.ToolTip="New board (Ctrl+N)" Click="OnNewBoard">
                     <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
                     <FontIcon Glyph="&#xE710;" FontSize="16" />
                 </Button>
-                <Button ToolTipService.ToolTip="Flip board (F)" Click="OnFlip">
+                <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="Flip board" ToolTipService.ToolTip="Flip board (F)" Click="OnFlip">
                     <FontIcon Glyph="&#xE8AB;" FontSize="16" />
                 </Button>
-                <Button ToolTipService.ToolTip="Copy FEN" Click="OnCopyFen">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE8C8;" FontSize="14" />
-                        <TextBlock Text="FEN" />
-                    </StackPanel>
-                </Button>
-                <Button ToolTipService.ToolTip="Copy PGN" Click="OnCopyPgn">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE8C8;" FontSize="14" />
-                        <TextBlock Text="PGN" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="BestMoveButton" ToolTipService.ToolTip="Play the engine's best move (Ctrl+Enter)" Click="OnPlayBestMove" IsEnabled="False">
+
+
+                <Button x:Name="BestMoveButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="Play best move" ToolTipService.ToolTip="Play the engine's best move (Ctrl+Enter)" Click="OnPlayBestMove" IsEnabled="False">
                     <FontIcon Glyph="&#xE768;" FontSize="16" />
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Modifiers="Control" Key="Enter" />
                     </Button.KeyboardAccelerators>
                 </Button>
-                <Button x:Name="MoreButton" ToolTipService.ToolTip="More">
+                <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="Import a game or position" ToolTipService.ToolTip="Import a game or position" Click="OnImport">
+                    <FontIcon Glyph="&#xE8B5;" FontSize="16" />
+                </Button>
+                <Button x:Name="MoreButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="More" ToolTipService.ToolTip="More">
                     <FontIcon Glyph="&#xE712;" FontSize="16" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -82,6 +74,12 @@
                             <MenuFlyoutItem Text="Copy PGN" Click="OnCopyPgn">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
                                 <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="C" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Copy FEN" Click="OnCopyFen">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Import a game or position…" Click="OnImport">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B5;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutItem Text="Paste FEN or PGN" Click="OnPasteGame">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77F;" /></MenuFlyoutItem.Icon>
@@ -123,7 +121,8 @@
                 </Button>
             </StackPanel>
 
-            <Border Grid.Row="2" CornerRadius="8" Padding="12,8,12,10"
+            <StackPanel Grid.Row="2" Spacing="12">
+            <Border CornerRadius="8" Padding="14,10,14,12"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                 <StackPanel Spacing="4">
@@ -133,12 +132,12 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="EvalText" Text="–" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="64" />
+                        <TextBlock x:Name="EvalText" Text="–" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="52" Typography.NumeralAlignment="Tabular" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock x:Name="EvalSource" Text="Cloud analysis" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="EvalDetail" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.65" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <ToggleSwitch x:Name="EvalToggle" Grid.Column="2" OnContent="" OffContent="" MinWidth="0"
+                        <ToggleSwitch x:Name="EvalToggle" Grid.Column="2" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Engine analysis"
                                       ToolTipService.ToolTip="Show engine analysis" Toggled="OnEvalToggled" />
                     </Grid>
                     <StackPanel x:Name="PvList" Spacing="1" />
@@ -146,7 +145,7 @@
             </Border>
 
             <!-- Game review: what the move that led here was -->
-            <Border x:Name="Verdict" Grid.Row="3" CornerRadius="8" Padding="10,8" Visibility="Collapsed"
+            <Border x:Name="Verdict" CornerRadius="8" Padding="10,8" Visibility="Collapsed"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                 <Grid ColumnSpacing="10">
@@ -166,12 +165,14 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="4" RowSpacing="8">
+            </StackPanel>
+
+            <Grid Grid.Row="3" RowSpacing="8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <controls:SegmentedControl x:Name="Tabs" />
+                <controls:SegmentedControl x:Name="Tabs" Fill="True" />
                 <controls:MoveListView x:Name="Moves" Grid.Row="1" />
                 <Border x:Name="ExplorerPanel" Grid.Row="1" CornerRadius="8" Visibility="Collapsed"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -310,7 +311,7 @@
                 </Border>
             </Grid>
 
-            <Grid Grid.Row="5" ColumnSpacing="4">
+            <Grid Grid.Row="4" ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -331,14 +332,12 @@
                 </Button>
             </Grid>
 
-            <StackPanel x:Name="ImportPanel" Grid.Row="6" Spacing="6">
+            <StackPanel x:Name="ImportPanel" Grid.Row="5" Spacing="6">
                 <controls:MoveInputBox x:Name="MoveInput" />
-                <TextBox x:Name="ImportBox" PlaceholderText="Paste a FEN or PGN" AcceptsReturn="True"
-                         TextWrapping="Wrap" MaxHeight="120" FontFamily="Consolas" FontSize="12" />
-                <Button Content="Import" Click="OnImport" HorizontalAlignment="Right" />
+
             </StackPanel>
 
-            <InfoBar x:Name="Message" Grid.Row="7" IsOpen="False" />
+            <InfoBar x:Name="Message" Grid.Row="6" IsOpen="False" />
         </Grid>
     </Grid>
 </Page>

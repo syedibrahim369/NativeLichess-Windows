@@ -13,8 +13,7 @@ public sealed partial class MoveInputBox : TextBox
 {
     public MoveInputBox()
     {
-        PlaceholderText = "Type a move (e.g. Nf3) and press Enter";
-        FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas");
+        PlaceholderText = "Type a move: e4, Nf3, O-O…";
         IsSpellCheckEnabled = false;
         IsTextPredictionEnabled = false;
         KeyDown += OnKeyDown;

@@ -6,24 +6,16 @@
     xmlns:board="using:NativeLichess.Board"
     NavigationCacheMode="Required">
 
-    <Page.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="14" />
-        </Style>
-    </Page.Resources>
 
-    <Grid Padding="24,12,24,20" ColumnSpacing="24">
+
+    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="24">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="320" />
         </Grid.ColumnDefinitions>
 
         <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
-            <board:ChessBoard x:Name="Board" HorizontalAlignment="Center" VerticalAlignment="Top" />
+            <board:ChessBoard x:Name="Board" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>
 
         <Grid Grid.Column="1" RowSpacing="12">
@@ -44,14 +36,14 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Puzzles" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
-                <Button Grid.Column="1" Click="OnDaily" ToolTipService.ToolTip="Load the puzzle of the day">
+                <TextBlock Text="Puzzles" Style="{StaticResource PageTitle}" />
+                <Button Grid.Column="1" Style="{StaticResource ToolButton}" Click="OnDaily" ToolTipService.ToolTip="Load the puzzle of the day">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE787;" FontSize="14" />
                         <TextBlock Text="Daily" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="StatsButton" Grid.Column="2" Click="OnStats" ToolTipService.ToolTip="Your puzzle results by theme"
+                <Button x:Name="StatsButton" Style="{StaticResource ToolButton}" Grid.Column="2" Click="OnStats" ToolTipService.ToolTip="Your puzzle results by theme"
                         AutomationProperties.Name="Puzzle stats">
                     <FontIcon Glyph="&#xE9D2;" FontSize="14" />
                 </Button>
@@ -69,7 +61,7 @@
             </Grid>
 
             <!-- Feedback -->
-            <Border x:Name="FeedbackCard" Grid.Row="2" CornerRadius="10" Padding="14">
+            <Border x:Name="FeedbackCard" Grid.Row="2" CornerRadius="8" Padding="16,14">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

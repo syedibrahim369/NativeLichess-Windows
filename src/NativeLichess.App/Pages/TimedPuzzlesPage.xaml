@@ -10,7 +10,7 @@
     <Grid>
         <!-- Start -->
         <ScrollViewer x:Name="StartScreen">
-            <StackPanel Spacing="18" Padding="40" HorizontalAlignment="Center" MaxWidth="520">
+            <StackPanel Spacing="18" Padding="40" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
                 <controls:SegmentedControl x:Name="ModePicker" HorizontalAlignment="Center" />
                 <FontIcon x:Name="ModeIcon" FontSize="54" Foreground="Orange" HorizontalAlignment="Center" />
                 <TextBlock x:Name="ModeTitle" Style="{StaticResource TitleLargeTextBlockStyle}" HorizontalAlignment="Center" />
@@ -30,13 +30,13 @@
         </ScrollViewer>
 
         <!-- Running -->
-        <Grid x:Name="RunScreen" Padding="24,12,24,20" ColumnSpacing="24" Visibility="Collapsed">
+        <Grid x:Name="RunScreen" Padding="{StaticResource PagePadding}" ColumnSpacing="24" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
             <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
-                <Grid HorizontalAlignment="Center" VerticalAlignment="Top">
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                     <board:ChessBoard x:Name="Board" />
                     <Border x:Name="Flash" BorderThickness="6" CornerRadius="4" IsHitTestVisible="False" />
                 </Grid>
@@ -50,7 +50,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock x:Name="ClockText" FontSize="46" FontWeight="Bold" FontFamily="Consolas" />
+                <TextBlock x:Name="ClockText" FontSize="46" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
                     <FontIcon x:Name="StreakIcon" Glyph="&#xE945;" FontSize="30" Foreground="Orange" VerticalAlignment="Center" />
                     <TextBlock x:Name="ScoreText" FontSize="56" FontWeight="Black" />

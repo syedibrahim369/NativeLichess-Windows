@@ -505,7 +505,7 @@ public sealed partial class PuzzlesPage : Page
         }
         periods.SelectionChanged += (_, _) => _ = ShowAsync();
         _ = ShowAsync();
-        await dialog.ShowAsync();
+        await dialog.ShowOneAsync();
     }
 
     private void RenderDashboard(StackPanel body, PuzzleDashboard d, ContentDialog dialog)

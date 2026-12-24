@@ -39,6 +39,7 @@ public sealed partial class FriendsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        AccountService.Current.PropertyChanged += OnAccountChanged;
         _ = LoadAsync();
         _statusTimer.Start();
     }
@@ -46,8 +47,16 @@ public sealed partial class FriendsPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        AccountService.Current.PropertyChanged -= OnAccountChanged;
         _statusTimer.Stop();
         _load?.Cancel();
+    }
+
+    /// <summary>At startup the page can open before the account has loaded.</summary>
+    private void OnAccountChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        bool showingSignedOut = SignedOutPanel.Visibility == Visibility.Visible;
+        if (showingSignedOut == (AccountService.Current.Account is not null)) _ = LoadAsync();
     }
 
     private async Task LoadAsync()
@@ -124,7 +133,7 @@ public sealed partial class FriendsPage : Page
     private Border Row(User u, UserStatus? s)
     {
         bool playing = s?.Playing == true, online = s?.Online == true;
-        var grid = new Grid { ColumnSpacing = 12, Padding = new Thickness(12, 8, 8, 8) };
+        var grid = new Grid { ColumnSpacing = 12, Padding = new Thickness(16, 10, 10, 10) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

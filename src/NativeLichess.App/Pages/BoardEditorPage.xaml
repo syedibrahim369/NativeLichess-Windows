@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:NativeLichess.Controls">
 
-    <Grid Padding="24,16,24,24" ColumnSpacing="24">
+    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="24">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="340" />
@@ -19,14 +19,14 @@
             </Grid.RowDefinitions>
             <StackPanel x:Name="TopPalette" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" />
             <Grid x:Name="EditorBoard" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top"
-                  CornerRadius="4" ContextRequested="OnBoardContextRequested" />
+                  CornerRadius="6" ContextRequested="OnBoardContextRequested" />
             <StackPanel x:Name="BottomPalette" Grid.Row="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" />
         </Grid>
 
         <ScrollViewer Grid.Column="1">
             <StackPanel Spacing="14">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="Set up a position" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="Board editor" Style="{StaticResource PageTitle}" />
                     <TextBlock TextWrapping="Wrap" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}"
                                Text="Pick a piece below or above the board, then click squares to place it. Click a piece of the same kind, or right-click, to remove it." />
                 </StackPanel>
@@ -57,7 +57,7 @@
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="To move" FontWeight="SemiBold" />
-                    <controls:SegmentedControl x:Name="SidePicker" />
+                    <controls:SegmentedControl x:Name="SidePicker" Fill="True" />
                 </StackPanel>
 
                 <StackPanel Spacing="2">

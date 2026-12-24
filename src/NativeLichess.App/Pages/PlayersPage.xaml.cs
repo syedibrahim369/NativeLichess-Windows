@@ -148,6 +148,7 @@ public sealed partial class PlayersPage : Page
     {
         Boards.Children.Clear();
         if (_boards is null) return;
+        LeaderboardsTitle.Visibility = Visibility.Visible;
         foreach (string perf in PerfInfo.Leaderboards)
         {
             if (!_boards.TryGetValue(perf, out var users)) continue;
@@ -157,8 +158,8 @@ public sealed partial class PlayersPage : Page
             foreach (var u in users.Take(10))
             {
                 var row = new Grid { ColumnSpacing = 6 };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.Children.Add(new TextBlock { Text = rank++.ToString(CultureInfo.CurrentCulture), Opacity = 0.5, HorizontalAlignment = HorizontalAlignment.Right });
@@ -168,7 +169,7 @@ public sealed partial class PlayersPage : Page
                 string name = u.Username;
                 list.Children.Add(FlatButton(row, () => _ = ShowAsync(name), $"Open {name}'s profile"));
             }
-            Boards.Children.Add(new Border { Style = (Style)Resources["Card"], Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(8, 10, 8, 8), Child = list });
+            Boards.Children.Add(new Border { Style = (Style)Application.Current.Resources["Card"], Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(8, 10, 8, 8), Child = list });
         }
     }
 
@@ -311,7 +312,7 @@ public sealed partial class PlayersPage : Page
             Opacity = 0.55,
             FontSize = 12,
         });
-        var card = new Border { Style = (Style)Resources["Card"], Margin = new Thickness(0, 0, 10, 10), Child = panel };
+        var card = new Border { Style = (Style)Application.Current.Resources["Card"], Margin = new Thickness(0, 0, 10, 10), Child = panel };
         if (p.Prov == true) ToolTipService.SetToolTip(card, "Provisional rating: not enough rated games yet.");
         return card;
     }
@@ -503,7 +504,7 @@ public sealed partial class PlayersPage : Page
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await dialog.ShowOneAsync() != ContentDialogResult.Primary) return;
         if (clock.SelectedItem is string chosen) play.ChallengeClock = chosen;
         play.ChallengeColor = PlayService.Colors[Math.Clamp(color.SelectedIndex, 0, PlayService.Colors.Length - 1)];
         play.ChallengeRated = rated.IsOn;

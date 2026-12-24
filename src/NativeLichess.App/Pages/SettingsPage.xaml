@@ -3,29 +3,22 @@
     x:Class="NativeLichess.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:board="using:NativeLichess.Board">
+    xmlns:board="using:NativeLichess.Board"
+    xmlns:controls="using:NativeLichess.Controls">
 
-    <Page.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="16,8" />
-        </Style>
-    </Page.Resources>
+
 
     <ScrollViewer>
-        <Grid Padding="36,24" ColumnSpacing="36" MaxWidth="1100" HorizontalAlignment="Left">
+        <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="32" MaxWidth="1100">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="380" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Spacing="8">
-                <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
+                <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
 
-                <TextBlock Text="Lichess account" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="Lichess account" Style="{StaticResource GroupTitle}" />
                 <Border Style="{StaticResource Card}" Padding="16">
                     <StackPanel Spacing="12">
                         <StackPanel x:Name="SignedOutPanel" Spacing="12">
@@ -78,64 +71,48 @@
                             <Button Grid.Column="2" Content="Sign out" Click="OnSignOut" VerticalAlignment="Center" />
                         </Grid>
 
-                        <InfoBar x:Name="ScopeWarning" Severity="Warning" IsOpen="False" IsClosable="False"
+                        <InfoBar x:Name="ScopeWarning" Visibility="{x:Bind ScopeWarning.IsOpen, Mode=OneWay}" Severity="Warning" IsOpen="False" IsClosable="False"
                                  Title="This token is missing permissions" />
-                        <InfoBar x:Name="AccountError" Severity="Error" IsOpen="False" IsClosable="True" />
+                        <InfoBar x:Name="AccountError" Visibility="{x:Bind AccountError.IsOpen, Mode=OneWay}" Severity="Error" IsOpen="False" IsClosable="True" />
                         <TextBlock x:Name="ConnectionText" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.55" />
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="Board" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Board" Style="{StaticResource GroupTitle}" />
+                <Border Style="{StaticResource Card}" Padding="0">
                     <StackPanel>
-                        <Grid Padding="0,8">
-                            <TextBlock Text="Theme" VerticalAlignment="Center" />
-                            <ComboBox x:Name="ThemeBox" HorizontalAlignment="Right" MinWidth="170" SelectionChanged="OnThemeChanged" />
-                        </Grid>
-                        <Grid Padding="0,8">
-                            <TextBlock Text="Pieces" VerticalAlignment="Center" />
-                            <ComboBox x:Name="PieceSetBox" HorizontalAlignment="Right" MinWidth="170" SelectionChanged="OnPieceSetChanged" />
-                        </Grid>
-                        <ToggleSwitch x:Name="CoordinatesSwitch" Header="Coordinates" />
-                        <ToggleSwitch x:Name="SoundsSwitch" Header="Sounds" />
+                        <controls:SettingsRow Header="Theme"><ComboBox x:Name="ThemeBox" MinWidth="170" SelectionChanged="OnThemeChanged" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Pieces" BorderThickness="0,1,0,0"><ComboBox x:Name="PieceSetBox" MinWidth="170" SelectionChanged="OnPieceSetChanged" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Coordinates" Description="Letters and numbers on the edge squares" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="CoordinatesSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Sounds" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="SoundsSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="Gameplay" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Gameplay" Style="{StaticResource GroupTitle}" />
+                <Border Style="{StaticResource Card}" Padding="0">
                     <StackPanel>
-                        <ToggleSwitch x:Name="LegalMovesSwitch" Header="Show legal moves" />
-                        <ToggleSwitch x:Name="AnimationSwitch" Header="Animate moves" />
-                        <ToggleSwitch x:Name="AutoQueenSwitch" Header="Always promote to a queen" />
-                        <ToggleSwitch x:Name="PremovesSwitch" Header="Premoves" />
-                        <ToggleSwitch x:Name="ConfirmMovesSwitch" Header="Confirm each move in live games" />
-                        <ToggleSwitch x:Name="MaterialSwitch" Header="Show captured pieces and material next to the players" />
-                        <ToggleSwitch x:Name="NotificationsSwitch" Header="Desktop notifications for challenges" />
+                        <controls:SettingsRow Header="Show legal moves" Description="Dots on the squares a selected piece can go to"><ToggleSwitch x:Name="LegalMovesSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Animate moves" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="AnimationSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Always promote to a queen" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="AutoQueenSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Premoves" Description="Choose your move while your opponent is thinking" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="PremovesSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Confirm each move" Description="In live games, a move is sent after you confirm it" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="ConfirmMovesSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Captured pieces" Description="Show them next to the players, with who is ahead" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="MaterialSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Challenge notifications" Description="On the desktop, when someone challenges you" BorderThickness="0,1,0,0"><ToggleSwitch x:Name="NotificationsSwitch" Style="{StaticResource RowSwitch}" /></controls:SettingsRow>
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="Engine" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
-                <Border Style="{StaticResource Card}">
-                    <StackPanel Spacing="12">
-                        <TextBlock x:Name="EngineIntro" TextWrapping="Wrap" Opacity="0.8" />
-                        <Grid ColumnSpacing="16" RowSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="EngineLinesBox" Header="Lines" MinWidth="120" SelectionChanged="OnEngineLinesChanged"
-                                      ToolTipService.ToolTip="How many of the best moves to show" />
-                            <ComboBox x:Name="EngineDepthBox" Grid.Column="1" Header="Depth" MinWidth="140" SelectionChanged="OnEngineDepthChanged"
-                                      ToolTipService.ToolTip="How deep to search each position. Unlimited keeps searching until you move on." />
-                            <ComboBox x:Name="EngineThreadsBox" Grid.Column="2" Header="Threads" MinWidth="140" SelectionChanged="OnEngineThreadsChanged"
-                                      ToolTipService.ToolTip="How many processor cores Stockfish may use" />
-                        </Grid>
-                        <TextBlock TextWrapping="Wrap" Opacity="0.65" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Text="Game Review has its own speed setting, on the Review tab of the analysis board." />
+                <TextBlock Text="Engine" Style="{StaticResource GroupTitle}" />
+                <Border Style="{StaticResource Card}" Padding="0">
+                    <StackPanel>
+                        <TextBlock x:Name="EngineIntro" Style="{StaticResource Secondary}" Margin="16,14,16,12" />
+                        <controls:SettingsRow Header="Lines" Description="How many of the best moves to show" BorderThickness="0,1,0,0"><ComboBox x:Name="EngineLinesBox" MinWidth="170" SelectionChanged="OnEngineLinesChanged" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Depth" Description="Unlimited keeps searching until you move on" BorderThickness="0,1,0,0"><ComboBox x:Name="EngineDepthBox" MinWidth="170" SelectionChanged="OnEngineDepthChanged" /></controls:SettingsRow>
+                        <controls:SettingsRow Header="Threads" Description="How many processor cores Stockfish may use" BorderThickness="0,1,0,0"><ComboBox x:Name="EngineThreadsBox" MinWidth="170" SelectionChanged="OnEngineThreadsChanged" /></controls:SettingsRow>
                     </StackPanel>
                 </Border>
-                <TextBlock Text="Files" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                <TextBlock Style="{StaticResource Hint}" Margin="2,2,0,0" Text="Game Review has its own speed setting, on the Review tab of the analysis board." />
+
+                <TextBlock Text="Files" Style="{StaticResource GroupTitle}" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel Spacing="10">
                         <TextBlock x:Name="PgnStatus" TextWrapping="Wrap" />
@@ -148,7 +125,7 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                <TextBlock Text="About" Style="{StaticResource GroupTitle}" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel Spacing="10">
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -171,7 +148,7 @@
                             <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
                         </StackPanel>
                         <HyperlinkButton x:Name="UpdateLink" Padding="0,2" Visibility="Collapsed" Click="OnOpenRelease" />
-                        <ToggleSwitch x:Name="AutoUpdateToggle" Header="Check for updates when the app starts (once a day)" Toggled="OnAutoUpdateToggled" />
+                        <controls:SettingsRow Header="Check for updates automatically" Description="When the app starts, once a day" Margin="-16,0"><ToggleSwitch x:Name="AutoUpdateToggle" Style="{StaticResource RowSwitch}" Toggled="OnAutoUpdateToggled" /></controls:SettingsRow>
 
                         <StackPanel Orientation="Horizontal" Spacing="20">
                             <HyperlinkButton Content="Source code on GitHub" Padding="0,2" NavigateUri="https://github.com/syedibrahim369/NativeLichess-Windows" />
@@ -192,8 +169,8 @@
                 </Border>
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Spacing="8" Margin="0,52,0,0">
-                <TextBlock Text="Preview" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <StackPanel Grid.Column="1" Spacing="8" Margin="0,42,0,0">
+                <TextBlock Text="Preview" Style="{StaticResource GroupTitle}" />
                 <board:ChessBoard x:Name="Preview" Width="300" Height="300" />
                 <TextBlock Text="Try moving pieces and right-click dragging arrows." Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.6" />
             </StackPanel>

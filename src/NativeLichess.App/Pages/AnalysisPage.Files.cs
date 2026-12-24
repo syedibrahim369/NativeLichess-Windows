@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -107,7 +108,7 @@ public sealed partial class AnalysisPage
             list.DoubleTapped += (_, _) => { doubleTapped = true; dialog.Hide(); };
             _dialogOpen = true;
             ContentDialogResult answer;
-            try { answer = await dialog.ShowAsync(); }
+            try { answer = await dialog.ShowOneAsync(); }
             catch (System.Runtime.InteropServices.COMException) { return; } // another dialog is open
             finally { _dialogOpen = false; }
             if ((answer != ContentDialogResult.Primary && !doubleTapped) || list.SelectedIndex < 0) return;
@@ -248,7 +249,7 @@ public sealed partial class AnalysisPage
                 DefaultButton = ContentDialogButton.Primary,
             };
             _dialogOpen = true;
-            try { if (await dialog.ShowAsync() != ContentDialogResult.Primary) return; }
+            try { if (await dialog.ShowOneAsync() != ContentDialogResult.Primary) return; }
             finally { _dialogOpen = false; }
         }
         // You play the side to move, at the level last chosen in the Play lobby.

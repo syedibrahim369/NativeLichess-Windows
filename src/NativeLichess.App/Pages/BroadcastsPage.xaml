@@ -6,7 +6,7 @@
     xmlns:controls="using:NativeLichess.Controls"
     NavigationCacheMode="Required">
 
-    <Grid Padding="24,16,24,20" ColumnSpacing="24">
+    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="24">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="380" />
             <ColumnDefinition Width="*" />
@@ -24,24 +24,21 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Broadcasts" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                <TextBlock Text="Broadcasts" Style="{StaticResource PageTitle}" />
                 <ProgressRing x:Name="ListBusy" Grid.Column="1" Width="18" Height="18" IsActive="False" />
-                <Button Grid.Column="2" Click="OnRefresh" ToolTipService.ToolTip="Refresh (F5)">
+                <Button Grid.Column="2" Style="{StaticResource ToolButton}" Click="OnRefresh" ToolTipService.ToolTip="Refresh (F5)">
                     <FontIcon Glyph="&#xE72C;" FontSize="14" />
                 </Button>
             </Grid>
             <controls:SegmentedControl x:Name="ListPicker" Grid.Row="1" HorizontalAlignment="Left" />
             <ScrollViewer Grid.Row="2">
-                <StackPanel x:Name="EventList" Spacing="2" />
+                <StackPanel x:Name="EventList" Spacing="2" Margin="-6,0,0,0" />
             </ScrollViewer>
         </Grid>
 
-        <Border Grid.Column="1" CornerRadius="8" Padding="16"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <Border Grid.Column="1" Style="{StaticResource Card}">
             <Grid>
-                <TextBlock x:Name="PickNote" Text="Pick an event to follow its games." Opacity="0.6"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <controls:EmptyState x:Name="PickNote" Glyph="&#xE93E;" Title="Pick an event" Text="Follow its games live, round by round." />
                 <Grid x:Name="EventPanel" RowSpacing="10" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

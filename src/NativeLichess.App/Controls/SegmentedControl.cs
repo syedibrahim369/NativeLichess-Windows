@@ -4,22 +4,46 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace NativeLichess.Controls;
 
-/// <summary>A row of toggle buttons where exactly one is on, like a macOS segmented picker.</summary>
-public sealed class SegmentedControl : UserControl
+/// <summary>
+/// Joined segments where exactly one is on, like a macOS segmented picker: one track, with the selected
+/// segment raised on it (see Segment and SegmentTrack in Styles.xaml).
+/// </summary>
+public sealed partial class SegmentedControl : UserControl
 {
-    private readonly StackPanel _panel = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
+    private readonly Grid _panel = new() { ColumnSpacing = 1 };
+    private readonly Border _track;
     private readonly List<ToggleButton> _buttons = [];
     private int _selectedIndex = -1;
     private bool _updating;
+    private bool _fill;
 
     public SegmentedControl()
     {
-        Content = _panel;
+        IsTabStop = false;
+        _track = new Border
+        {
+            Style = (Style)Application.Current.Resources["SegmentTrack"],
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = _panel,
+        };
+        Content = _track;
     }
 
     public event EventHandler<int>? SelectionChanged;
 
-    /// <summary>The labels, one button each.</summary>
+    /// <summary>Stretches across the space available, with segments of equal width (for side panels).</summary>
+    public bool Fill
+    {
+        get => _fill;
+        set
+        {
+            _fill = value;
+            _track.HorizontalAlignment = value ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+            SizeColumns();
+        }
+    }
+
+    /// <summary>The labels, one segment each.</summary>
     public IReadOnlyList<string> Items
     {
         get => _buttons.Select(b => (string)b.Content).ToList();
@@ -30,11 +54,13 @@ public sealed class SegmentedControl : UserControl
             for (int i = 0; i < value.Count; i++)
             {
                 int index = i;
-                var button = new ToggleButton { Content = value[i], MinWidth = 44, Padding = new Thickness(12, 5, 12, 6) };
+                var button = new ToggleButton { Content = value[i], Style = (Style)Application.Current.Resources["Segment"] };
                 button.Click += (_, _) => Select(index, raise: true);
+                Grid.SetColumn(button, i);
                 _buttons.Add(button);
                 _panel.Children.Add(button);
             }
+            SizeColumns();
             Select(Math.Clamp(_selectedIndex, 0, Math.Max(0, value.Count - 1)), raise: false);
         }
     }
@@ -46,6 +72,13 @@ public sealed class SegmentedControl : UserControl
     }
 
     public string? SelectedItem => _selectedIndex >= 0 && _selectedIndex < _buttons.Count ? (string)_buttons[_selectedIndex].Content : null;
+
+    private void SizeColumns()
+    {
+        _panel.ColumnDefinitions.Clear();
+        foreach (var _ in _buttons)
+            _panel.ColumnDefinitions.Add(new ColumnDefinition { Width = _fill ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+    }
 
     private void Select(int index, bool raise)
     {

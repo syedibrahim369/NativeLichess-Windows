@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using NativeLichess.Lichess;
@@ -62,7 +63,7 @@ public static class Social
         _dialogOpen = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return null;
+            if (await dialog.ShowOneAsync() != ContentDialogResult.Primary) return null;
         }
         finally
         {

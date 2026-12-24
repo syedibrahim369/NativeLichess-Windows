@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Microsoft.UI.Text;
@@ -185,10 +186,10 @@ public sealed partial class PlayPage : Page
     private void UpdateResumeBar()
     {
         var game = OfflinePlay.Current;
-        ResumeBar.IsOpen = game is { IsOver: false } && OfflinePlay.EngineAvailable;
+        ResumeCard.Visibility = game is { IsOver: false } && OfflinePlay.EngineAvailable ? Visibility.Visible : Visibility.Collapsed;
         if (game is null) return;
         int moves = (game.Game.PlyCount + 1) / 2;
-        ResumeBar.Message = $"{game.Title} (offline) · {moves} move{(moves == 1 ? "" : "s")} played" +
+        ResumeText.Text = $"{game.Title} (offline) · {moves} move{(moves == 1 ? "" : "s")} played" +
             (game.IsPlayersTurn ? " · your turn" : "");
     }
 
@@ -205,7 +206,7 @@ public sealed partial class PlayPage : Page
             CloseButtonText = "Keep it",
             DefaultButton = ContentDialogButton.Close,
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await dialog.ShowOneAsync() != ContentDialogResult.Primary) return;
         OfflinePlay.Close();
         UpdateResumeBar();
     }
@@ -240,7 +241,7 @@ public sealed partial class PlayPage : Page
                     CloseButtonText = "Cancel",
                     DefaultButton = ContentDialogButton.Secondary,
                 };
-                var answer = await dialog.ShowAsync();
+                var answer = await dialog.ShowOneAsync();
                 if (answer == ContentDialogResult.Secondary) { App.MainWindow?.OpenOfflineGame(); return; }
                 if (answer != ContentDialogResult.Primary) return;
             }
@@ -447,6 +448,7 @@ public sealed partial class PlayPage : Page
             ChallengeList.Children.Add(ChallengeRow("", BoardTheme.Hex(0x808080, 0.12),
                 $"Waiting for {c.DestUser?.DisplayName ?? "your opponent"} to accept", c.Summary, cancel));
         }
+        ChallengeList.Visibility = ChallengeList.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static Border ChallengeRow(string glyph, Windows.UI.Color background, string title, string detail, params Button[] buttons)

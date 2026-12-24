@@ -35,7 +35,13 @@ public sealed class EvalBar : UserControl
         var grid = new Grid { Background = new SolidColorBrush(BoardTheme.Hex(0x403D39)) };
         grid.Children.Add(_white);
         grid.Children.Add(middle);
-        Content = new Border { CornerRadius = new CornerRadius(3), Child = grid };
+        Content = new Border
+        {
+            CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(BoardTheme.Hex(0x808080, 0.55)), // so White's part shows on a light window
+            Child = grid,
+        };
     }
 
     /// <summary>Sets White's share (0 to 1) and which end White's part grows from.</summary>

@@ -26,6 +26,7 @@ public sealed partial class StudiesPage : Page
         InitializeComponent();
         Board.Movable = null; // reading only; Analyse to play moves
         Moves.PlySelected += (_, ply) => GoTo(ply);
+        Moves.EmptyText = "This chapter has no moves.";
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
     }
 
@@ -129,6 +130,7 @@ public sealed partial class StudiesPage : Page
             ChapterList.Items.Clear();
             foreach (var (name, _, _) in _chapters) ChapterList.Items.Add(new ListViewItem { Content = name });
             ChaptersHeader.Text = $"Chapters ({_chapters.Count})";
+            Grid.SetRowSpan(StudyPanel, 1); // make room for the chapters below
             ChaptersHeader.Visibility = Visibility.Visible;
             ChapterList.Visibility = Visibility.Visible;
             if (_chapters.Count > 0) ChapterList.SelectedIndex = 0;

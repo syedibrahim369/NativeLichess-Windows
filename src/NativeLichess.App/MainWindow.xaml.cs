@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
         SizeToScreen(1280, 860);
 
         AddSectionShortcuts();
-        Nav.SelectedItem = Nav.MenuItems[0];
+        Nav.SelectedItem = PlayItem;
 
         Services.AccountService.Current.PropertyChanged += (_, _) => UpdateAccountItem();
         UpdateAccountItem();
@@ -216,11 +216,41 @@ public sealed partial class MainWindow : Window
         ContentFrame.BackStack.Clear();
     }
 
-    /// <summary>The sidebar's bottom item shows who is signed in.</summary>
+    /// <summary>The account button: Settings to sign in, or a menu for the player who is signed in.</summary>
+    private void OnAccountClick(object sender, RoutedEventArgs e)
+    {
+        if (Services.AccountService.Current.Account is not { } me)
+        {
+            ShowSettings();
+            return;
+        }
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedLeft };
+        void Add(string text, string glyph, Action action)
+        {
+            var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+        Add("My profile", "\uE77B", () => OpenProfile(me.Username));
+        Add("Open on lichess.org", "\uE8A7", () => _ = Launcher.LaunchUriAsync(new Uri($"https://lichess.org/@/{Uri.EscapeDataString(me.Username)}")));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add("Account settings", "\uE713", ShowSettings);
+        menu.ShowAt(AccountButton);
+    }
+
+    /// <summary>The sidebar's account button shows who is signed in.</summary>
     private void UpdateAccountItem()
     {
         var account = Services.AccountService.Current.Account;
-        AccountItem.Content = account?.DisplayName ?? "Sign in";
+        AccountName.Text = account?.DisplayName ?? "Sign in";
+        AccountInitial.Text = account?.Username[..1].ToUpperInvariant() ?? "";
+        AccountIcon.Visibility = account is null ? Visibility.Visible : Visibility.Collapsed;
+        var perf = account?.PerfFor("blitz") is { Games: > 0 } blitz ? ("Blitz", blitz)
+            : account?.PerfFor("rapid") is { Games: > 0 } rapid ? ("Rapid", rapid)
+            : ((string, Lichess.Models.Perf)?)null;
+        AccountRating.Text = perf is var (name, p) && p.Rating is int rating ? $"{name} {rating}{(p.Prov == true ? "?" : "")}" : "";
+        AccountRating.Visibility = AccountRating.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(AccountButton, account is null ? "Sign in" : $"Account: {account.Username}");
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -241,12 +271,13 @@ public sealed partial class MainWindow : Window
             work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2, width, height));
     }
 
-    /// <summary>Ctrl+1..9 jump to the first nine sections; Ctrl+, opens Settings.</summary>
+    /// <summary>Ctrl+1..9 jump to these sections; Ctrl+, opens Settings.</summary>
     private void AddSectionShortcuts()
     {
-        for (int i = 0; i < Math.Min(9, Nav.MenuItems.Count); i++)
+        string[] sections = ["Play", "Puzzles", "TimedPuzzles", "TV", "Analysis", "Players", "Training", "Friends", "Tournaments"];
+        for (int i = 0; i < sections.Length; i++)
         {
-            var item = (NavigationViewItem)Nav.MenuItems[i];
+            var item = Nav.MenuItems.OfType<NavigationViewItem>().First(n => (string)n.Tag == sections[i]);
             var accelerator = new KeyboardAccelerator { Key = VirtualKey.Number1 + i, Modifiers = VirtualKeyModifiers.Control };
             accelerator.Invoked += (_, e) => { Nav.SelectedItem = item; e.Handled = true; };
             Nav.KeyboardAccelerators.Add(accelerator);
@@ -309,7 +340,7 @@ public sealed partial class MainWindow : Window
                 NavigateTo(typeof(TrainingPage), _pendingTraining);
                 _pendingTraining = null;
                 break;
-            case "Settings" or "Account":
+            case "Settings":
                 NavigateTo(typeof(SettingsPage), null);
                 break;
             default:

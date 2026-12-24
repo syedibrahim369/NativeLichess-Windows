@@ -105,7 +105,10 @@ public sealed partial class ChessBoard : UserControl
             _squareLayer.Children.Add(_squares[sq]);
         }
 
-        Content = new Viewbox { Stretch = Stretch.Uniform, Child = _root };
+        // The grid's corner radius clips the squares, so the board has soft corners.
+        var frame = new Grid { CornerRadius = new CornerRadius(6) };
+        frame.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _root });
+        Content = frame;
         IsTabStop = true;
         UseSystemFocusVisuals = false;
 

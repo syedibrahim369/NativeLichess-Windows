@@ -124,7 +124,9 @@ public sealed partial class BroadcastsPage : Page
     private Button EventRow(BroadcastEntry e)
     {
         var text = new StackPanel { Spacing = 1 };
-        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var title = new Grid { ColumnSpacing = e.Round?.Ongoing == true ? 6 : 0 };
+        title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (e.Round?.Ongoing == true)
             title.Children.Add(new Border
             {
@@ -134,7 +136,10 @@ public sealed partial class BroadcastsPage : Page
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = "LIVE", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
             });
-        title.Children.Add(new TextBlock { Text = e.Tour.DisplayName, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 300 });
+        var name = new TextBlock { Text = e.Tour.DisplayName, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        ToolTipService.SetToolTip(name, e.Tour.DisplayName);
+        Grid.SetColumn(name, 1);
+        title.Children.Add(name);
         text.Children.Add(title);
         var facts = new List<string?> { e.Round?.DisplayName, e.Tour.DateRange, e.Tour.Info?.Location };
         if (ListPicker.SelectedIndex == 1 && e.Round?.Starts is DateTimeOffset s) facts[0] = $"{e.Round.DisplayName}, {s.ToLocalTime():ddd d MMM HH:mm}";
@@ -143,7 +148,7 @@ public sealed partial class BroadcastsPage : Page
         {
             Content = text,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(8, 6, 8, 6),
             Background = new SolidColorBrush(e.Tour.Id == _selectedTour ? NativeLichess.Board.BoardTheme.Hex(0x3692E7, 0.18) : Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
@@ -262,7 +267,7 @@ public sealed partial class BroadcastsPage : Page
         grid.Children.Add(PlayerCell(g.White, g.Ongoing && toMove == ChessColor.White, HorizontalAlignment.Left));
         var result = new TextBlock
         {
-            Text = g.Ongoing ? "*" : (g.Status ?? "").Replace("1/2", "½"),
+            Text = g.Ongoing ? "vs" : (g.Status ?? "").Replace("1/2", "½"),
             FontWeight = FontWeights.Bold,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,

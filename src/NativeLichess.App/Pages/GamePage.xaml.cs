@@ -1,3 +1,4 @@
+using NativeLichess.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -395,7 +396,7 @@ public sealed partial class GamePage : Page
             CloseButtonText = "Keep playing",
             DefaultButton = ContentDialogButton.Close,
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) Act("resign");
+        if (await dialog.ShowOneAsync() == ContentDialogResult.Primary) Act("resign");
     }
 
     private void OpenInAnalysis() =>

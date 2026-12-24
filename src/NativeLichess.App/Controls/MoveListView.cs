@@ -14,12 +14,12 @@ namespace NativeLichess.Controls;
 /// </summary>
 public sealed class MoveListView : UserControl
 {
-    private readonly StackPanel _list = new() { Spacing = 1, Padding = new Thickness(4) };
+    private readonly StackPanel _list = new() { Spacing = 0, Padding = new Thickness(0, 0, 0, 4) };
     private readonly ScrollViewer _scroller;
     private readonly TextBlock _opening = new()
     {
         TextTrimming = TextTrimming.CharacterEllipsis,
-        Margin = new Thickness(10, 6, 10, 4),
+        Margin = new Thickness(12, 9, 12, 9),
         Visibility = Visibility.Collapsed,
     };
 
@@ -34,11 +34,8 @@ public sealed class MoveListView : UserControl
         layout.Children.Add(_scroller);
         Content = new Border
         {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(4),
-            BorderThickness = new Thickness(1),
-            Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            Style = (Style)Application.Current.Resources["Card"],
+            Padding = new Thickness(0),
             Child = layout,
         };
     }
@@ -62,6 +59,8 @@ public sealed class MoveListView : UserControl
     /// <summary>The user clicked the move that leads to this ply.</summary>
     public event EventHandler<int>? PlySelected;
 
+    private static readonly SolidColorBrush NumberColumn = new(Windows.UI.Color.FromArgb(0x16, 0x80, 0x80, 0x80));
+
     public string EmptyText { get; set; } = "Make a move on the board.";
 
     /// <summary>Game review: a symbol shown after a move (by move index), such as "??" in red.</summary>
@@ -73,7 +72,7 @@ public sealed class MoveListView : UserControl
         _list.Children.Clear();
         if (game.PlyCount == 0)
         {
-            _list.Children.Add(new TextBlock { Text = EmptyText, Opacity = 0.6, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap });
+            _list.Children.Add(new TextBlock { Text = EmptyText, Opacity = 0.6, Margin = new Thickness(14, 12, 14, 12), TextWrapping = TextWrapping.Wrap });
             return;
         }
 
@@ -82,11 +81,16 @@ public sealed class MoveListView : UserControl
         Button? current = null;
         while (i < game.PlyCount)
         {
-            var row = new Grid { ColumnSpacing = 4 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            var row = new Grid { ColumnSpacing = 2, Padding = new Thickness(0, 0, 4, 0) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(new TextBlock { Text = $"{moveNumber}.", Opacity = 0.55, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+            // The numbers sit on their own tinted column, as on lichess.org.
+            row.Children.Add(new Border
+            {
+                Background = NumberColumn,
+                Child = new TextBlock { Text = $"{moveNumber}", Opacity = 0.55, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            });
 
             bool whiteToMove = game.Positions[i].SideToMove == ChessColor.White;
             if (!whiteToMove)
@@ -121,23 +125,20 @@ public sealed class MoveListView : UserControl
             {
                 Text = symbol,
                 FontWeight = Microsoft.UI.Text.FontWeights.Black,
-                Foreground = new SolidColorBrush(isCurrent ? Microsoft.UI.Colors.White : color),
+                Foreground = new SolidColorBrush(color),
             });
             content = panel;
         }
         var button = new Button
         {
             Content = content,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(8, 3, 8, 3),
-            FontFamily = new FontFamily("Segoe UI Semibold"),
+            Style = (Style)Application.Current.Resources["MoveButton"],
         };
-        if (isCurrent) button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
-        else
+        if (isCurrent)
         {
-            button.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-            button.BorderThickness = new Thickness(0);
+            var accent = (Windows.UI.Color)Application.Current.Resources["SystemAccentColor"];
+            button.Background = new SolidColorBrush(accent) { Opacity = 0.35 };
+            button.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         }
         button.Click += (_, _) => PlySelected?.Invoke(this, ply);
         return button;

@@ -19,16 +19,17 @@ public sealed class PlayerBar : UserControl
     private static readonly SolidColorBrush TitleBrush = new(BoardTheme.Hex(0xE69F00));
     private static readonly SolidColorBrush ActiveClock = new(BoardTheme.Hex(0x3D6E2F));
     private static readonly SolidColorBrush LowClock = new(BoardTheme.Hex(0xA23A2E));
+    private static readonly SolidColorBrush OnClock = new(Microsoft.UI.Colors.White);
     private static readonly SolidColorBrush IdleClock = new(BoardTheme.Hex(0x808080, 0.18));
 
-    private readonly Border _swatch = new() { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1) };
+    private readonly Border _swatch = new() { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
     private readonly TextBlock _title = new() { FontWeight = FontWeights.Bold, Foreground = TitleBrush, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _name = new() { FontSize = 16, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _rating = new() { Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _captured = new() { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.6 };
     private readonly TextBlock _lead = new() { Opacity = 0.65, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     private string _materialKey = "";
-    private readonly TextBlock _clock = new() { FontSize = 24, FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.SemiBold };
+    private readonly TextBlock _clock = new() { FontSize = 22, FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), FontWeight = FontWeights.SemiBold };
     private readonly Border _clockBox;
 
     public PlayerBar()
@@ -44,13 +45,17 @@ public sealed class PlayerBar : UserControl
         _clockBox = new Border
         {
             CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(14, 2, 14, 4),
-            MinWidth = 110,
+            Padding = new Thickness(14, 0, 14, 1),
+            MinWidth = 96,
+            Height = 36,
+            VerticalAlignment = VerticalAlignment.Center,
             Background = IdleClock,
             Child = _clock,
             Visibility = Visibility.Collapsed,
         };
-        _clock.HorizontalAlignment = HorizontalAlignment.Right;
+        _clock.HorizontalAlignment = HorizontalAlignment.Center;
+        _clock.VerticalAlignment = VerticalAlignment.Center;
+        Microsoft.UI.Xaml.Documents.Typography.SetNumeralAlignment(_clock, FontNumeralAlignment.Tabular); // digits don't jump
 
         var grid = new Grid { Height = 44, ColumnSpacing = 12 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -91,7 +96,8 @@ public sealed class PlayerBar : UserControl
         if (key == _materialKey) return; // nothing changed: keep the icons
         _materialKey = key;
 
-        // One group per kind of piece, slightly overlapping, like a small pile.
+        // One group per kind of piece, slightly overlapping, like a small pile. Always the light pieces:
+        // black ones can't be seen on a dark window, and whose they are is clear from the player.
         _captured.Children.Clear();
         const double size = 18;
         foreach (var group in captured.GroupBy(type => type))
@@ -99,7 +105,7 @@ public sealed class PlayerBar : UserControl
             var pile = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var type in group)
             {
-                var icon = ChessBoard.CreatePieceVisual(new Piece(type, color.Opposite()), size);
+                var icon = ChessBoard.CreatePieceVisual(new Piece(type, ChessColor.White), size);
                 if (pile.Children.Count > 0) icon.Margin = new Thickness(-size * 0.45, 0, 0, 0);
                 pile.Children.Add(icon);
             }
@@ -120,6 +126,8 @@ public sealed class PlayerBar : UserControl
         _clockBox.Visibility = Visibility.Visible;
         _clock.Text = Lichess.Play.LiveGameState.FormatClock(s);
         _clockBox.Background = running ? (s < 20 ? LowClock : ActiveClock) : IdleClock;
+        if (running) _clock.Foreground = OnClock; // readable on green and red in the light theme too
+        else _clock.ClearValue(TextBlock.ForegroundProperty);
         _clock.Opacity = running ? 1 : 0.75;
     }
 }
