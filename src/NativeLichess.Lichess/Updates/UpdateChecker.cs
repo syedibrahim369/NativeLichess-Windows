@@ -58,7 +58,7 @@ public static class UpdateChecker
     public static async Task<GitHubRelease?> LatestAsync(HttpClient? http = null, CancellationToken ct = default)
     {
         bool own = http is null;
-        http ??= new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        http ??= new HttpClient(LichessClient.CreateHandler()) { Timeout = TimeSpan.FromSeconds(15) };
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repository}/releases/latest");

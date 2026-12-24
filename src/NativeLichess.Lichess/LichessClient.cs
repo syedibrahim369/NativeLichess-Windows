@@ -43,6 +43,7 @@ public sealed partial class LichessClient : IDisposable
     {
         AutomaticDecompression = DecompressionMethods.All,
         ConnectTimeout = TimeSpan.FromSeconds(15),
+        ConnectCallback = DualStackConnector.ConnectAsync,
         PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
         EnableMultipleHttp2Connections = true,
     };
@@ -173,6 +174,25 @@ public sealed partial class LichessClient : IDisposable
     private static readonly TimeSpan Http3RetryAfter = TimeSpan.FromMinutes(5);
     private long _http3FailedAt; // Environment.TickCount64 of the last QUIC failure; 0 = never
 
+    // Checked once every so often, and shared by the requests that start together.
+    private readonly Lock _ipv6Lock = new();
+    private Task<bool>? _ipv6Check;
+    private long _ipv6CheckedAt;
+
+    private Task<bool> IPv6IsBrokenAsync(string host)
+    {
+        if (_handler is not SocketsHttpHandler) return Task.FromResult(false); // tests supply their own handler
+        lock (_ipv6Lock)
+        {
+            if (_ipv6Check is null || Environment.TickCount64 - _ipv6CheckedAt > Http3RetryAfter.TotalMilliseconds)
+            {
+                _ipv6CheckedAt = Environment.TickCount64;
+                _ipv6Check = DualStackConnector.IsIPv6BrokenAsync(host);
+            }
+            return _ipv6Check;
+        }
+    }
+
     private bool Http3RecentlyFailed
     {
         get
@@ -192,6 +212,11 @@ public sealed partial class LichessClient : IDisposable
         try
         {
             bool tryHttp3 = request.Version == HttpVersion.Version30 && IsHttp3Supported && !Http3RecentlyFailed;
+            if (tryHttp3 && await IPv6IsBrokenAsync(request.RequestUri!.Host).WaitAsync(ct).ConfigureAwait(false))
+            {
+                Interlocked.Exchange(ref _http3FailedAt, Environment.TickCount64);
+                tryHttp3 = false;
+            }
             if (!tryHttp3) return await SendOnceAsync(client, AsHttp2(request), completion, ct).ConfigureAwait(false);
 
             try
