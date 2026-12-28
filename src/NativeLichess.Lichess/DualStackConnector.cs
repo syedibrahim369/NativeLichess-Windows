@@ -60,9 +60,14 @@ public static class DualStackConnector
         }
     }
 
-    /// <summary>The first of these to connect; the others are closed. Throws the last error if none do.</summary>
-    public static async Task<Socket> RaceAsync(IReadOnlyList<IPEndPoint> endPoints, CancellationToken ct)
+    /// <summary>
+    /// The first of these to connect; the others are closed. Throws the last error if none do.
+    /// Tests pass their own <paramref name="open"/>, because some networks answer for every address.
+    /// </summary>
+    public static async Task<Socket> RaceAsync(IReadOnlyList<IPEndPoint> endPoints, CancellationToken ct,
+        Func<IPEndPoint, CancellationToken, Task<Socket>>? open = null)
     {
+        open ??= OpenAsync;
         if (endPoints.Count == 0) throw new SocketException((int)SocketError.HostNotFound);
         using var losers = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var running = new List<Task<Socket>>();
@@ -72,7 +77,7 @@ public static class DualStackConnector
         {
             while (next < endPoints.Count || running.Count > 0)
             {
-                if (next < endPoints.Count) running.Add(OpenAsync(endPoints[next++], losers.Token));
+                if (next < endPoints.Count) running.Add(open(endPoints[next++], losers.Token));
 
                 // Wait for a result; while there are more addresses, only for a moment.
                 var waiting = new List<Task>(running);

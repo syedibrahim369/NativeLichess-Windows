@@ -8,8 +8,16 @@ namespace NativeLichess.Chess.Tests;
 
 public class DualStackConnectorTests
 {
-    /// <summary>192.0.2.0/24 is reserved for documentation: nothing answers there.</summary>
+    /// <summary>Never answers, thanks to <see cref="Open"/>: a real unused address can still get an answer from the network.</summary>
     private static readonly IPEndPoint Silent = new(IPAddress.Parse("192.0.2.1"), 443);
+
+    private static async Task<Socket> Open(IPEndPoint endPoint, CancellationToken ct)
+    {
+        if (endPoint.Equals(Silent)) await Task.Delay(Timeout.Infinite, ct);
+        var socket = new Socket(endPoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        await socket.ConnectAsync(endPoint, ct);
+        return socket;
+    }
 
     [Fact]
     public async Task AnAddressThatNeverAnswersDoesNotHoldUpOneThatDoes()
@@ -19,7 +27,7 @@ public class DualStackConnectorTests
         try
         {
             var watch = Stopwatch.StartNew();
-            using var socket = await DualStackConnector.RaceAsync([Silent, Silent, (IPEndPoint)listener.LocalEndpoint], CancellationToken.None);
+            using var socket = await DualStackConnector.RaceAsync([Silent, Silent, (IPEndPoint)listener.LocalEndpoint], CancellationToken.None, Open);
             Assert.True(socket.Connected);
             Assert.Equal(listener.LocalEndpoint, socket.RemoteEndPoint);
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
@@ -47,7 +55,7 @@ public class DualStackConnectorTests
     public async Task CancellingStopsTheRace()
     {
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DualStackConnector.RaceAsync([Silent], cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DualStackConnector.RaceAsync([Silent], cancel.Token, Open));
     }
 
     [Fact]
