@@ -76,7 +76,7 @@ public static class UpdateChecker
         }
     }
 
-    /// <summary>The zip for this machine (win-x64 or win-arm64) among a release's files, if there is one.</summary>
+    /// <summary>The installer for this machine (win-x64 or win-arm64) among a release's files, if there is one.</summary>
     public static ReleaseAsset? AssetFor(GitHubRelease release, string runtime) =>
-        release.Assets?.FirstOrDefault(a => a.Name.Contains(runtime, StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        release.Assets?.FirstOrDefault(a => a.Name.Contains(runtime, StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
 }

@@ -7,6 +7,12 @@
 A fully native Windows client for [Lichess](https://lichess.org), built with WinUI 3 and C# on .NET 10.
 It is the Windows counterpart of the macOS app [NativeLichess](https://github.com/syedibrahim369/NativeLichess).
 
+## Install
+
+Download `NativeLichess-Setup-<version>-win-x64.exe` from the [latest release](https://github.com/syedibrahim369/NativeLichess-Windows/releases/latest) and run it. It installs for you only, without admin rights. To update, run the newer installer; your settings and sign-in are kept. To remove the app, use Settings → Apps in Windows.
+
+The installer isn't code-signed yet, so Windows may say it "protected your PC": click **More info**, then **Run anyway**.
+
 ## Features
 
 - **Play** on Lichess (quick pairing, challenges, the computer) or against Stockfish on this PC, including Chess960 and premoves
@@ -39,12 +45,12 @@ Tests that call lichess.org run only with `NATIVELICHESS_NETWORK_TESTS=1`.
 ./scripts/publish.ps1          # or -Runtime win-arm64
 ```
 
-This runs the tests and writes a self-contained `artifacts/NativeLichess-<version>-<runtime>.zip`
-(unzip and run `NativeLichess.exe`). Publish it as a GitHub release tagged `v<version>`; the app's update
+This runs the tests and writes the installer, `artifacts/NativeLichess-Setup-<version>-<runtime>.exe`. It needs
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). Publish it as a GitHub release tagged `v<version>`; the app's update
 check looks for the latest release here.
 
 GitHub Actions (`.github/workflows/build.yml`) runs the same steps on every push to `main`, every pull
-request and on demand, and keeps the zip as a build artifact.
+request and on demand, and keeps the installer as a build artifact.
 
 ## Project layout
 

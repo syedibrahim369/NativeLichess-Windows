@@ -1,6 +1,8 @@
-# Builds a release of NativeLichess and zips it for a GitHub release:
-#   artifacts/NativeLichess-<version>-<runtime>.zip
-# The app is self-contained (no .NET or Windows App SDK install needed): unzip and run NativeLichess.exe.
+# Builds a release of NativeLichess and its installer for a GitHub release:
+#   artifacts/NativeLichess-Setup-<version>-<runtime>.exe
+# The app is self-contained (no .NET or Windows App SDK install needed).
+#
+# The installer needs Inno Setup 6 (winget install JRSoftware.InnoSetup).
 #
 #   ./scripts/publish.ps1                    # win-x64, runs the tests first
 #   ./scripts/publish.ps1 -Runtime win-arm64
@@ -22,7 +24,15 @@ if (-not $version) { throw "No <Version> in $project" }
 
 $artifacts = Join-Path $root 'artifacts'
 $out = Join-Path $artifacts "publish\$Runtime"
-$zip = Join-Path $artifacts "NativeLichess-$version-$Runtime.zip"
+$setup = Join-Path $artifacts "NativeLichess-Setup-$version-$Runtime.exe"
+
+$iscc = @(
+    (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup 6 isn't installed. Get it with: winget install JRSoftware.InnoSetup" }
 
 if (-not $SkipTests) {
     Write-Host 'Running tests...'
@@ -43,13 +53,14 @@ if (-not (Test-Path (Join-Path $out 'NativeLichess.exe'))) { throw "NativeLiches
 # Without its .pri the app can't load its windows and closes at startup.
 if (-not (Test-Path (Join-Path $out 'NativeLichess.pri'))) { throw "NativeLichess.pri isn't in ${out}: the app wouldn't start." }
 
-Write-Host "Zipping to $zip..."
-if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -CompressionLevel Optimal
+Write-Host "Building $setup..."
+if (Test-Path $setup) { Remove-Item $setup -Force }
+& $iscc /Qp "/DAppVersion=$version" "/DRuntime=$Runtime" "/DSourceDir=$out" "/DOutputDir=$artifacts" (Join-Path $PSScriptRoot 'installer.iss')
+if ($LASTEXITCODE -ne 0) { throw 'The installer could not be built.' }
 
-$size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+$size = [math]::Round((Get-Item $setup).Length / 1MB, 1)
+$hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Host ''
-Write-Host "Done: $zip ($size MB)"
+Write-Host "Done: $setup ($size MB)"
 Write-Host "SHA-256: $hash"
-Write-Host "To release it: create a GitHub release tagged v$version and attach the zip. The app's update check looks for that tag."
+Write-Host "To release it: create a GitHub release tagged v$version and attach the installer. The app's update check looks for that tag."

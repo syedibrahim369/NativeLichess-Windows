@@ -7,7 +7,7 @@ public class UpdateCheckerTests
 {
     private static GitHubRelease Release(string tag, bool draft = false, bool pre = false) =>
         new(tag, null, "https://github.com/x/y/releases/tag/" + tag, null, draft, pre, null,
-            [new("NativeLichess-0.2.0-win-x64.zip", "https://example.invalid/a.zip", 1), new("NativeLichess-0.2.0-win-arm64.zip", "https://example.invalid/b.zip", 1)]);
+            [new("NativeLichess-Setup-0.2.0-win-x64.exe", "https://example.invalid/a.exe", 1), new("NativeLichess-Setup-0.2.0-win-arm64.exe", "https://example.invalid/b.exe", 1)]);
 
     [Theory]
     [InlineData("v1.2.3", "1.2.3")]
@@ -33,7 +33,7 @@ public class UpdateCheckerTests
         Assert.False(UpdateChecker.IsNewer(Release("v0.0.9"), current));
         Assert.False(UpdateChecker.IsNewer(Release("v0.2.0", draft: true), current));
         Assert.False(UpdateChecker.IsNewer(Release("v0.2.0", pre: true), current));
-        Assert.Equal("NativeLichess-0.2.0-win-arm64.zip", UpdateChecker.AssetFor(Release("v0.2.0"), "win-arm64")!.Name);
+        Assert.Equal("NativeLichess-Setup-0.2.0-win-arm64.exe", UpdateChecker.AssetFor(Release("v0.2.0"), "win-arm64")!.Name);
     }
 
     [Fact]
