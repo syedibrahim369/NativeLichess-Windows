@@ -3,51 +3,63 @@
     x:Class="NativeLichess.Pages.PlayPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:board="using:NativeLichess.Board"
     xmlns:controls="using:NativeLichess.Controls">
 
+    <Grid x:Name="Root" Padding="{StaticResource PagePadding}" ColumnSpacing="28" SizeChanged="OnPageSizeChanged">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="BoardColumn" Width="*" />
+            <ColumnDefinition x:Name="PanelColumn" Width="360" />
+        </Grid.ColumnDefinitions>
 
+        <!-- The position you'll start from, seen from your side -->
+        <Grid x:Name="BoardHost" SizeChanged="OnBoardHostSizeChanged">
+            <board:ChessBoard x:Name="Board" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              IsHitTestVisible="False" IsTabStop="False" AutomationProperties.Name="Starting position" />
+        </Grid>
 
-    <ScrollViewer>
-        <Grid Padding="{StaticResource PagePadding}">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="940" /></Grid.ColumnDefinitions>
-        <StackPanel Spacing="14">
-            <TextBlock Text="Play" Style="{StaticResource PageTitle}" />
+        <ScrollViewer Grid.Column="1" Margin="0,0,-14,0" Padding="0,0,14,0">
+            <StackPanel Spacing="14">
+                <Grid>
+                    <TextBlock Text="Play" Style="{StaticResource PageTitle}" />
+                    <controls:SegmentedControl x:Name="VariantPicker" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               ToolTipService.ToolTip="Chess960 shuffles the back-rank pieces at the start of every game." />
+                </Grid>
 
-            <!-- An unfinished game against Stockfish on this PC -->
-            <Border x:Name="ResumeCard" Style="{StaticResource Card}" Visibility="Collapsed">
-                <Grid ColumnSpacing="14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="&#xE769;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="Unfinished game" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock x:Name="ResumeText" Style="{StaticResource Hint}" />
+                <!-- An unfinished game against Stockfish on this PC -->
+                <Border x:Name="ResumeCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE769;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Unfinished game" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock x:Name="ResumeText" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="Abandon" HorizontalAlignment="Stretch" Click="OnAbandonOffline" />
+                            <Button Grid.Column="1" Content="Resume" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnResumeOffline" />
+                        </Grid>
                     </StackPanel>
-                    <Button Grid.Column="2" Content="Abandon" Click="OnAbandonOffline" />
-                    <Button Grid.Column="3" Content="Resume" Margin="-6,0,0,0" Style="{StaticResource AccentButtonStyle}" Click="OnResumeOffline" />
-                </Grid>
-            </Border>
+                </Border>
 
-            <!-- Signed out -->
-            <Border x:Name="SignedOutCard" Style="{StaticResource Card}" Visibility="Collapsed">
-                <Grid ColumnSpacing="14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="&#xE77B;" FontSize="28" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="Sign in with your Lichess account to play people, friends and bots. You can play Stockfish on this PC right now." />
-                    <Button Grid.Column="2" Content="Sign in" Style="{StaticResource AccentButtonStyle}" Click="OnSignIn" />
-                </Grid>
-            </Border>
+                <!-- Signed out -->
+                <Border x:Name="SignedOutCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource Secondary}"
+                                   Text="Sign in with your Lichess account to play people, friends and bots. You can play Stockfish on this PC right now." />
+                        <Button Content="Sign in" HorizontalAlignment="Stretch" Click="OnSignIn" />
+                    </StackPanel>
+                </Border>
 
-            <StackPanel x:Name="SignedInContent" Spacing="14">
                 <!-- The token can't create games -->
                 <InfoBar x:Name="ScopeBar" Visibility="{x:Bind ScopeBar.IsOpen, Mode=OneWay}" Severity="Warning" IsOpen="False" IsClosable="False"
                          Title="Your Lichess token can't start games"
@@ -62,137 +74,114 @@
                 <StackPanel x:Name="ChallengeList" Spacing="8" Visibility="Collapsed" />
                 <InfoBar x:Name="ErrorBar" Visibility="{x:Bind ErrorBar.IsOpen, Mode=OneWay}" Severity="Error" IsOpen="False" IsClosable="True" Closed="OnErrorClosed" />
 
-                <!-- Mode and variant -->
-                <Grid x:Name="ModeRow" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <controls:SegmentedControl x:Name="Tabs" />
-                    <controls:SegmentedControl x:Name="VariantPicker" Grid.Column="1"
-                                               ToolTipService.ToolTip="Chess960 shuffles the back-rank pieces at the start of every game." />
-                </Grid>
+                <controls:SegmentedControl x:Name="Tabs" Fill="True" />
 
                 <!-- Computer -->
-                <Border x:Name="ComputerCard" Style="{StaticResource Card}">
-                    <StackPanel Spacing="14">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE950;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock x:Name="ComputerTitle" Text="Play Stockfish on Lichess" Style="{StaticResource CardTitle}" />
-                        </StackPanel>
-                        <StackPanel x:Name="WhereRow" Orientation="Horizontal">
-                            <TextBlock Text="Where" Style="{StaticResource FieldLabel}" />
-                            <controls:SegmentedControl x:Name="WherePicker" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Strength" Style="{StaticResource FieldLabel}" />
-                            <controls:SegmentedControl x:Name="LevelPicker" />
-                        </StackPanel>
-                        <StackPanel x:Name="AiClockRow" Orientation="Horizontal">
-                            <TextBlock Text="Time control" Style="{StaticResource FieldLabel}" />
-                            <controls:SegmentedControl x:Name="AiClockPicker" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Play as" Style="{StaticResource FieldLabel}" />
-                            <controls:SegmentedControl x:Name="AiColorPicker" />
-                        </StackPanel>
-                        <TextBlock x:Name="OfflineNote" Opacity="0.7" TextWrapping="Wrap" Visibility="Collapsed" />
-                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                            <ProgressRing x:Name="AiBusy" IsActive="False" Width="20" Height="20" />
-                            <Button x:Name="PlayAiButton" Style="{StaticResource AccentButtonStyle}" Padding="24,8" Click="OnPlayAi">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE768;" FontSize="14" />
-                                    <TextBlock x:Name="PlayAiText" Text="Play Stockfish" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
+                <StackPanel x:Name="ComputerPanel" Spacing="14">
+                    <StackPanel x:Name="WhereRow" Spacing="6">
+                        <TextBlock Text="Where" Style="{StaticResource Hint}" />
+                        <controls:SegmentedControl x:Name="WherePicker" Fill="True" />
                     </StackPanel>
-                </Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Strength" Style="{StaticResource Hint}" />
+                        <controls:SegmentedControl x:Name="LevelPicker" Fill="True" />
+                    </StackPanel>
+                    <StackPanel x:Name="AiClockRow" Spacing="6">
+                        <TextBlock Text="Time control" Style="{StaticResource Hint}" />
+                        <ComboBox x:Name="AiClockBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Time control" SelectionChanged="OnAiClockChanged" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Play as" Style="{StaticResource Hint}" />
+                        <controls:SegmentedControl x:Name="AiColorPicker" Fill="True" />
+                    </StackPanel>
+                    <Button x:Name="PlayAiButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" MinHeight="44" Margin="0,4,0,0" Click="OnPlayAi">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <ProgressRing x:Name="AiBusy" IsActive="False" Visibility="{x:Bind AiBusy.IsActive, Mode=OneWay}" Width="16" Height="16" />
+                            <TextBlock x:Name="PlayAiText" Text="Play Stockfish" FontSize="15" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="OfflineNote" Style="{StaticResource Hint}" Visibility="Collapsed" />
+                </StackPanel>
 
                 <!-- Quick pairing -->
-                <Border x:Name="PairingCard" Style="{StaticResource Card}" Visibility="Collapsed">
-                    <StackPanel Spacing="14">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE716;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Quick pairing" Style="{StaticResource CardTitle}" />
+                <StackPanel x:Name="PairingPanel" Spacing="14" Visibility="Collapsed">
+                    <StackPanel x:Name="Presets" Spacing="8" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Rated" />
+                            <TextBlock Text="The result changes your Lichess rating" Style="{StaticResource Hint}" />
                         </StackPanel>
-                        <TextBlock Opacity="0.75" TextWrapping="Wrap"
-                                   Text="Find an opponent in the Lichess lobby. Apps like this one can play rapid and classical games in the lobby; challenge a friend or a bot for faster games." />
-                        <Grid x:Name="PresetGrid" ColumnSpacing="10" />
-                        <Grid ColumnSpacing="10">
+                        <ToggleSwitch x:Name="SeekRated" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Rated" Toggled="OnSeekRatedToggled" />
+                    </Grid>
+                    <Border x:Name="SeekingPanel" Style="{StaticResource Card}" Padding="14,10" Visibility="Collapsed">
+                        <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ToggleSwitch x:Name="SeekRated" OnContent="Rated" OffContent="Casual" Toggled="OnSeekRatedToggled" />
-                            <StackPanel x:Name="SeekingPanel" Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Visibility="Collapsed">
-                                <ProgressRing IsActive="True" Width="18" Height="18" />
-                                <TextBlock x:Name="SeekingText" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Button x:Name="CancelSeekButton" Grid.Column="2" Content="Cancel" Click="OnCancelSeek" Visibility="Collapsed" />
+                            <ProgressRing IsActive="True" Width="18" Height="18" />
+                            <TextBlock x:Name="SeekingText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <Button Grid.Column="2" Content="Cancel" Click="OnCancelSeek" />
                         </Grid>
-                    </StackPanel>
-                </Border>
+                    </Border>
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Finds an opponent in the Lichess lobby. Apps like this one can play rapid and classical games there; challenge a friend or a bot for faster games." />
+                </StackPanel>
 
                 <!-- Challenge settings, shared by Friend and Bots -->
-                <Border x:Name="ChallengeCard" Style="{StaticResource Card}" Visibility="Collapsed">
-                    <StackPanel Spacing="14">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE724;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock x:Name="ChallengeTitle" Text="Challenge a friend" Style="{StaticResource CardTitle}" />
-                        </StackPanel>
-                        <TextBlock x:Name="BotsIntro" Opacity="0.75" TextWrapping="Wrap" Visibility="Collapsed"
-                                   Text="Bots are computer programs with their own Lichess accounts and playing styles. Each bot decides which time controls it accepts." />
-                        <AutoSuggestBox x:Name="FriendBox" PlaceholderText="Lichess username" QueryIcon="Find"
-                                        TextChanged="OnFriendTextChanged" SuggestionChosen="OnFriendSuggestionChosen"
-                                        QuerySubmitted="OnFriendQuerySubmitted" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Time control" Style="{StaticResource FieldLabel}" />
-                            <ComboBox x:Name="ChallengeClockBox" Width="150" SelectionChanged="OnChallengeClockChanged" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Play as" Style="{StaticResource FieldLabel}" />
-                            <controls:SegmentedControl x:Name="ChallengeColorPicker" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Rated" Style="{StaticResource FieldLabel}" />
-                            <ToggleSwitch x:Name="ChallengeRated" Toggled="OnChallengeRatedToggled" />
-                        </StackPanel>
-                        <Button x:Name="SendChallengeButton" HorizontalAlignment="Right" Style="{StaticResource AccentButtonStyle}" Padding="24,8" Click="OnSendChallenge">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE724;" FontSize="14" />
-                                <TextBlock Text="Send challenge" />
-                            </StackPanel>
-                        </Button>
-
-                        <StackPanel x:Name="BotsPanel" Spacing="8" Visibility="Collapsed">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="240" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="BotFilter" PlaceholderText="Filter bots" TextChanged="OnBotFilterChanged" />
-                                <ProgressRing x:Name="BotsBusy" Grid.Column="2" IsActive="False" Width="18" Height="18" />
-                                <Button Grid.Column="3" Style="{StaticResource ToolButton}" Click="OnRefreshBots" ToolTipService.ToolTip="Refresh">
-                                    <FontIcon Glyph="&#xE72C;" FontSize="14" />
-                                </Button>
-                            </Grid>
-                            <StackPanel x:Name="BotList" Spacing="2" />
-                        </StackPanel>
+                <StackPanel x:Name="ChallengePanel" Spacing="14" Visibility="Collapsed">
+                    <AutoSuggestBox x:Name="FriendBox" PlaceholderText="Your friend's Lichess username" QueryIcon="Find"
+                                    TextChanged="OnFriendTextChanged" SuggestionChosen="OnFriendSuggestionChosen"
+                                    QuerySubmitted="OnFriendQuerySubmitted" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Time control" Style="{StaticResource Hint}" />
+                        <ComboBox x:Name="ChallengeClockBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Time control" SelectionChanged="OnChallengeClockChanged" />
                     </StackPanel>
-                </Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Play as" Style="{StaticResource Hint}" />
+                        <controls:SegmentedControl x:Name="ChallengeColorPicker" Fill="True" />
+                    </StackPanel>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Rated" VerticalAlignment="Center" />
+                        <ToggleSwitch x:Name="ChallengeRated" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Rated" Toggled="OnChallengeRatedToggled" />
+                    </Grid>
+                    <Button x:Name="SendChallengeButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" MinHeight="44" Click="OnSendChallenge">
+                        <TextBlock Text="Send challenge" FontSize="15" FontWeight="SemiBold" />
+                    </Button>
+
+                    <StackPanel x:Name="BotsPanel" Spacing="8" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Bots are computer programs with their own Lichess accounts. Each one decides which time controls it accepts." />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="BotFilter" PlaceholderText="Filter bots" TextChanged="OnBotFilterChanged" />
+                            <ProgressRing x:Name="BotsBusy" Grid.Column="1" IsActive="False" Visibility="{x:Bind BotsBusy.IsActive, Mode=OneWay}" Width="18" Height="18" />
+                            <Button Grid.Column="2" Style="{StaticResource ToolButton}" Click="OnRefreshBots" ToolTipService.ToolTip="Refresh">
+                                <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                            </Button>
+                        </Grid>
+                        <StackPanel x:Name="BotList" Spacing="2" />
+                    </StackPanel>
+                </StackPanel>
 
                 <!-- Ongoing games -->
-                <Border Style="{StaticResource Card}">
+                <Border x:Name="OngoingCard" Style="{StaticResource Card}" Margin="0,6,0,0">
                     <StackPanel Spacing="8">
                         <Grid>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE823;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                             <TextBlock Text="Your ongoing games" Style="{StaticResource CardTitle}" />
-                        </StackPanel>
                             <Button HorizontalAlignment="Right" Margin="0,-6,-6,-6" Style="{StaticResource ToolButton}" Click="OnRefreshOngoing" ToolTipService.ToolTip="Refresh">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
@@ -201,7 +190,6 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </StackPanel>
-        </Grid>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </Page>

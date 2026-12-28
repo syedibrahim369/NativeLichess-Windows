@@ -25,19 +25,25 @@ public sealed partial class PlayPage : Page
     private static List<User> _bots = [];
 
     private CancellationTokenSource? _autocomplete;
+    private Chess.Position _chess960Start = OfflineGame.RandomChess960Start();
 
     public PlayPage()
     {
         InitializeComponent();
         var play = PlayService.Current;
 
-        Tabs.Items = ["Computer", "Quick pairing", "Friend", "Bots"];
+        Tabs.Items = ["Computer", "Pairing", "Friend", "Bots"];
         Tabs.SelectedIndex = play.LobbyTab;
         Tabs.SelectionChanged += (_, i) => { play.LobbyTab = i; ShowTab(); };
 
         VariantPicker.Items = ["Standard", "Chess960"];
         VariantPicker.SelectedIndex = play.Variant == "chess960" ? 1 : 0;
-        VariantPicker.SelectionChanged += (_, i) => play.Variant = i == 1 ? "chess960" : "standard";
+        VariantPicker.SelectionChanged += (_, i) =>
+        {
+            play.Variant = i == 1 ? "chess960" : "standard";
+            if (i == 1) _chess960Start = OfflineGame.RandomChess960Start();
+            UpdateBoard();
+        };
 
         LevelPicker.Items = Enumerable.Range(1, 8).Select(i => i.ToString()).ToList();
         LevelPicker.SelectedIndex = play.AiLevel - 1;
@@ -45,19 +51,19 @@ public sealed partial class PlayPage : Page
 
         WherePicker.Items = ["On Lichess", "On this PC"];
         WherePicker.SelectedIndex = AppSettings.Current.PlayOffline ? 1 : 0;
-        WherePicker.SelectionChanged += (_, i) => { AppSettings.Current.PlayOffline = i == 1; UpdateComputerCard(); };
+        WherePicker.SelectionChanged += (_, i) => { AppSettings.Current.PlayOffline = i == 1; UpdateComputerPanel(); };
 
-        AiClockPicker.Items = PlayService.AiClocks;
-        AiClockPicker.SelectedIndex = Math.Max(0, Array.IndexOf(PlayService.AiClocks, play.AiClock));
-        AiClockPicker.SelectionChanged += (_, i) => play.AiClock = PlayService.AiClocks[i];
+        int clockIndex = Math.Max(0, Array.IndexOf(PlayService.AiClocks, play.AiClock));
+        foreach (string clock in PlayService.AiClocks) AiClockBox.Items.Add(clock);
+        AiClockBox.SelectedIndex = clockIndex;
 
         AiColorPicker.Items = ["White", "Random", "Black"];
         AiColorPicker.SelectedIndex = Array.IndexOf(PlayService.Colors, play.AiColor);
-        AiColorPicker.SelectionChanged += (_, i) => play.AiColor = PlayService.Colors[i];
+        AiColorPicker.SelectionChanged += (_, i) => { play.AiColor = PlayService.Colors[i]; UpdateBoard(); };
 
         ChallengeColorPicker.Items = ["White", "Random", "Black"];
         ChallengeColorPicker.SelectedIndex = Array.IndexOf(PlayService.Colors, play.ChallengeColor);
-        ChallengeColorPicker.SelectionChanged += (_, i) => play.ChallengeColor = PlayService.Colors[i];
+        ChallengeColorPicker.SelectionChanged += (_, i) => { play.ChallengeColor = PlayService.Colors[i]; UpdateBoard(); };
 
         foreach (string clock in PlayService.ChallengeClocks) ChallengeClockBox.Items.Add(clock);
         ChallengeClockBox.SelectedItem = play.ChallengeClock;
@@ -73,6 +79,39 @@ public sealed partial class PlayPage : Page
     }
 
     private static LichessClient Client => AccountService.Current.Client;
+
+    // ------------------------------------------------------------------ board
+
+    /// <summary>Shows the start position of the chosen variant from the chosen side.</summary>
+    private void UpdateBoard()
+    {
+        var play = PlayService.Current;
+        string color = (SignedIn ? Tabs.SelectedIndex : ComputerTab) switch
+        {
+            ComputerTab => play.AiColor,
+            PairingTab => "random",
+            _ => play.ChallengeColor,
+        };
+        Board.Orientation = color == "black" ? Chess.Color.Black : Chess.Color.White;
+        Board.SetPosition(play.Variant == "chess960" ? _chess960Start : Chess.Position.Initial, animate: false);
+    }
+
+    private void OnBoardHostSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double size = Math.Max(200, Math.Floor(Math.Min(BoardHost.ActualWidth, BoardHost.ActualHeight)));
+        Board.Width = size;
+        Board.Height = size;
+    }
+
+    /// <summary>In a small window the options take the whole page and the board steps aside.</summary>
+    private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool roomForBoard = e.NewSize.Width >= 680;
+        BoardHost.Visibility = roomForBoard ? Visibility.Visible : Visibility.Collapsed;
+        Root.ColumnSpacing = roomForBoard ? 28 : 0;
+        BoardColumn.Width = roomForBoard ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        PanelColumn.Width = roomForBoard ? new GridLength(360) : new GridLength(1, GridUnitType.Star);
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -120,7 +159,7 @@ public sealed partial class PlayPage : Page
         bool signedIn = AccountService.Current.IsSignedIn;
         SignedOutCard.Visibility = signedIn ? Visibility.Collapsed : Visibility.Visible;
         // Signed out, only Stockfish on this PC is offered.
-        ModeRow.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
+        Tabs.Visibility = OngoingCard.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
         ScopeBar.IsOpen = signedIn && AccountService.Current.LacksPlayScopes;
         ShowTab();
         UpdateResumeBar();
@@ -131,14 +170,13 @@ public sealed partial class PlayPage : Page
     private void ShowTab()
     {
         int tab = SignedIn ? Tabs.SelectedIndex : ComputerTab;
-        ComputerCard.Visibility = tab == ComputerTab ? Visibility.Visible : Visibility.Collapsed;
-        UpdateComputerCard();
-        PairingCard.Visibility = tab == PairingTab ? Visibility.Visible : Visibility.Collapsed;
-        ChallengeCard.Visibility = tab is FriendTab or BotsTab ? Visibility.Visible : Visibility.Collapsed;
+        ComputerPanel.Visibility = tab == ComputerTab ? Visibility.Visible : Visibility.Collapsed;
+        UpdateComputerPanel();
+        UpdateBoard();
+        PairingPanel.Visibility = tab == PairingTab ? Visibility.Visible : Visibility.Collapsed;
+        ChallengePanel.Visibility = tab is FriendTab or BotsTab ? Visibility.Visible : Visibility.Collapsed;
 
         bool bots = tab == BotsTab;
-        ChallengeTitle.Text = bots ? "Play a bot" : "Challenge a friend";
-        BotsIntro.Visibility = bots ? Visibility.Visible : Visibility.Collapsed;
         FriendBox.Visibility = bots ? Visibility.Collapsed : Visibility.Visible;
         SendChallengeButton.Visibility = bots ? Visibility.Collapsed : Visibility.Visible;
         BotsPanel.Visibility = bots ? Visibility.Visible : Visibility.Collapsed;
@@ -168,11 +206,10 @@ public sealed partial class PlayPage : Page
 
     private bool Offline => !SignedIn || AppSettings.Current.PlayOffline;
 
-    private void UpdateComputerCard()
+    private void UpdateComputerPanel()
     {
         bool offline = Offline;
         WhereRow.Visibility = SignedIn ? Visibility.Visible : Visibility.Collapsed;
-        ComputerTitle.Text = offline ? "Play Stockfish on this PC" : "Play Stockfish on Lichess";
         AiClockRow.Visibility = offline ? Visibility.Collapsed : Visibility.Visible;
         PlayAiText.Text = offline ? "Play offline" : "Play Stockfish";
         bool engine = OfflinePlay.EngineAvailable;
@@ -189,7 +226,7 @@ public sealed partial class PlayPage : Page
         ResumeCard.Visibility = game is { IsOver: false } && OfflinePlay.EngineAvailable ? Visibility.Visible : Visibility.Collapsed;
         if (game is null) return;
         int moves = (game.Game.PlyCount + 1) / 2;
-        ResumeText.Text = $"{game.Title} (offline) · {moves} move{(moves == 1 ? "" : "s")} played" +
+        ResumeText.Text = $"{game.Title} · {moves} move{(moves == 1 ? "" : "s")}" +
             (game.IsPlayersTurn ? " · your turn" : "");
     }
 
@@ -220,9 +257,14 @@ public sealed partial class PlayPage : Page
             "black" => Chess.Color.Black,
             _ => Random.Shared.Next(2) == 0 ? Chess.Color.White : Chess.Color.Black,
         };
-        var start = play.Variant == "chess960" ? OfflineGame.RandomChess960Start() : Chess.Position.Initial;
+        var start = play.Variant == "chess960" ? _chess960Start : Chess.Position.Initial;
         OfflinePlay.Start(new OfflineGame(start, color, play.AiLevel));
         App.MainWindow?.OpenOfflineGame();
+    }
+
+    private void OnAiClockChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AiClockBox.SelectedItem is string clock) PlayService.Current.AiClock = clock;
     }
 
     private async void OnPlayAi(object sender, RoutedEventArgs e)
@@ -258,31 +300,33 @@ public sealed partial class PlayPage : Page
 
     // ------------------------------------------------------------------ quick pairing
 
+    /// <summary>One row of rapid time controls and one of classical.</summary>
     private void BuildPresets()
     {
-        var presets = PlayService.SeekPresets;
-        for (int i = 0; i < presets.Length; i++)
+        // Lichess counts a game as classical from 25 minutes (initial time + 40 × increment).
+        foreach (var group in PlayService.SeekPresets.GroupBy(p => p.Minutes * 60 + p.Increment * 40 >= 1500))
         {
-            var (minutes, increment) = presets[i];
-            PresetGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            // Lichess counts a game as classical from 25 minutes (initial time + 40 × increment).
-            bool classical = minutes * 60 + increment * 40 >= 1500;
-            var content = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center };
-            content.Children.Add(new TextBlock { Text = $"{minutes}+{increment}", FontSize = 22, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
-            content.Children.Add(new TextBlock { Text = classical ? "Classical" : "Rapid", Opacity = 0.65, HorizontalAlignment = HorizontalAlignment.Center });
-            var button = new Button { Content = content, HorizontalAlignment = HorizontalAlignment.Stretch, MinHeight = 72 };
-            button.Click += (_, _) => PlayService.Current.Seek(minutes, increment);
-            Grid.SetColumn(button, i);
-            PresetGrid.Children.Add(button);
+            var row = new Grid { ColumnSpacing = 8 };
+            foreach (var (minutes, increment) in group)
+            {
+                var content = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
+                content.Children.Add(new TextBlock { Text = $"{minutes}+{increment}", FontSize = 20, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+                content.Children.Add(new TextBlock { Text = group.Key ? "Classical" : "Rapid", Style = (Style)Application.Current.Resources["Hint"], HorizontalAlignment = HorizontalAlignment.Center });
+                var button = new Button { Content = content, HorizontalAlignment = HorizontalAlignment.Stretch, MinHeight = 70 };
+                button.Click += (_, _) => PlayService.Current.Seek(minutes, increment);
+                Grid.SetColumn(button, row.ColumnDefinitions.Count);
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.Children.Add(button);
+            }
+            Presets.Children.Add(row);
         }
     }
 
     private void UpdateSeek()
     {
         var play = PlayService.Current;
-        foreach (var child in PresetGrid.Children) ((Control)child).IsEnabled = !play.IsSeeking;
+        foreach (var button in Presets.Children.Cast<Grid>().SelectMany(row => row.Children).Cast<Control>()) button.IsEnabled = !play.IsSeeking;
         SeekingPanel.Visibility = play.IsSeeking ? Visibility.Visible : Visibility.Collapsed;
-        CancelSeekButton.Visibility = play.IsSeeking ? Visibility.Visible : Visibility.Collapsed;
         SeekingText.Text = $"Waiting for an opponent ({play.SeekLabel})…";
     }
 
@@ -393,19 +437,17 @@ public sealed partial class PlayPage : Page
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(new FontIcon { Glyph = "", FontSize = 16, Foreground = new SolidColorBrush(BoardTheme.Hex(0x9B6DD7)) });
 
-            var name = new TextBlock { Text = bot.Username, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            Grid.SetColumn(name, 1);
-            row.Children.Add(name);
-
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = bot.Username, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             string ratings = string.Join("   ", PerfKeys
                 .Where(k => bot.PerfFor(k)?.Games > 0)
                 .Select(k => $"{char.ToUpperInvariant(k[0])}{k[1..]} {bot.PerfFor(k)!.Rating}"));
-            var ratingText = new TextBlock { Text = ratings, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(ratingText, 2);
-            row.Children.Add(ratingText);
+            if (ratings.Length > 0)
+                text.Children.Add(new TextBlock { Text = ratings, Style = (Style)Application.Current.Resources["Hint"], TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
+            Grid.SetColumn(text, 1);
+            row.Children.Add(text);
 
             var challenge = new Button { Content = "Challenge" };
             string username = bot.Username;
@@ -415,7 +457,7 @@ public sealed partial class PlayPage : Page
                 await PlayService.Current.SendChallengeAsync(username);
                 challenge.IsEnabled = true;
             };
-            Grid.SetColumn(challenge, 3);
+            Grid.SetColumn(challenge, 2);
             row.Children.Add(challenge);
             BotList.Children.Add(row);
         }
@@ -462,14 +504,18 @@ public sealed partial class PlayPage : Page
         text.Children.Add(new TextBlock { Text = detail, Opacity = 0.7 });
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
-        for (int i = 0; i < buttons.Length; i++)
+        var actions = new Grid { ColumnSpacing = 8 };
+        foreach (var button in buttons)
         {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            buttons[i].VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(buttons[i], i + 2);
-            grid.Children.Add(buttons[i]);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            Grid.SetColumn(button, actions.ColumnDefinitions.Count);
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            actions.Children.Add(button);
         }
-        return new Border { Background = new SolidColorBrush(background), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10, 14, 10), Child = grid };
+        var card = new StackPanel { Spacing = 10 };
+        card.Children.Add(grid);
+        card.Children.Add(actions);
+        return new Border { Background = new SolidColorBrush(background), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 12, 14, 12), Child = card };
     }
 
     // ------------------------------------------------------------------ ongoing games
@@ -522,8 +568,8 @@ public sealed partial class PlayPage : Page
                 g.Rated == true ? "Rated" : "Casual",
             }.Where(x => x is not null));
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = $"vs {g.OpponentName}", FontWeight = FontWeights.SemiBold });
-            text.Children.Add(new TextBlock { Text = detail, Opacity = 0.65 });
+            text.Children.Add(new TextBlock { Text = $"vs {g.OpponentName}", FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = detail, Style = (Style)Application.Current.Resources["Hint"], TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
 

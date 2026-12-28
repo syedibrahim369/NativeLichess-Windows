@@ -76,8 +76,13 @@ public sealed partial class SegmentedControl : UserControl
     private void SizeColumns()
     {
         _panel.ColumnDefinitions.Clear();
-        foreach (var _ in _buttons)
+        foreach (var button in _buttons)
+        {
             _panel.ColumnDefinitions.Add(new ColumnDefinition { Width = _fill ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            // Equal columns already space the labels out; the usual side padding would clip the longer ones.
+            if (_fill) button.Padding = new Thickness(2, button.Padding.Top, 2, button.Padding.Bottom);
+            else button.ClearValue(PaddingProperty);
+        }
     }
 
     private void Select(int index, bool raise)
